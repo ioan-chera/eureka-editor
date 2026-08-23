@@ -20,6 +20,7 @@
 #ifndef LINEDEF_H_
 #define LINEDEF_H_
 
+#include "m_tagset.h"
 #include "Side.h"
 
 class LineDef
@@ -40,6 +41,8 @@ public:
 	int arg3 = 0;
 	int arg4 = 0;
 	int arg5 = 0;
+
+	TagSet lineids{-1};
 
 	int lineid = -1;
 

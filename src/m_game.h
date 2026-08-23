@@ -327,6 +327,7 @@ struct port_features_t
 
 	// vertex zfloor, zceiling
 	int udmf_vertex_slopes;
+	int udmf_more_ids;	// moreids support
 };
 
 //
