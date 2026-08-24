@@ -3035,7 +3035,7 @@ void ChecksModule::tagsUsedRange(int *min_tag, int *max_tag) const
 }
 
 
-void ChecksModule::tagsApplyNewValue(int new_tag)
+void ChecksModule::tagsApplyNewValue(const TagSet &tags, bool add)
 {
 	// uses the current selection (caller must set it up)
 
@@ -3049,12 +3049,18 @@ void ChecksModule::tagsApplyNewValue(int new_tag)
 		{
 			if (inst.edit.mode == ObjType::linedefs)
 			{
-				op.changeLinedef(*it, inst.loaded.levelFormat == MapFormat::udmf ? &LineDef::lineid : &LineDef::arg1, new_tag);
+				if(inst.loaded.levelFormat == MapFormat::udmf)
+				{
+					op.changeLinedef(*it, &LineDef::lineids,
+									 add ? doc.linedefs[*it]->lineids + tags : tags);
+				}
+				else
+					op.changeLinedef(*it, &LineDef::arg1, tags.main());
 				changed = true;
 			}
 			else if (inst.edit.mode == ObjType::sectors)
 			{
-				op.changeSector(*it, Sector::F_TAG, new_tag);
+				op.changeSector(*it, Sector::F_TAG, tags.main());
 				changed = true;
 			}
 		}
@@ -3062,9 +3068,9 @@ void ChecksModule::tagsApplyNewValue(int new_tag)
 	if(changed)
 	{
 		if(inst.loaded.levelFormat == MapFormat::udmf && inst.edit.mode == ObjType::linedefs)
-			inst.lineIDInMemory = new_tag;
+			inst.lineIDInMemory = tags.main();
 		else
-			inst.tagInMemory = new_tag;
+			inst.tagInMemory = tags.main();
 	}
 }
 
@@ -3118,7 +3124,7 @@ void Instance::CMD_ApplyTag()
 	}
 	else
 	{
-		level.checks.tagsApplyNewValue(new_tag);
+		level.checks.tagsApplyNewValue(TagSet(new_tag), true);
 	}
 
 	if (unselect == SelectHighlight::unselect)
@@ -3129,7 +3135,7 @@ void Instance::CMD_ApplyTag()
 static bool LD_id_exists(int lineid, const Document &doc)
 {
 	for (const auto &linedef : doc.linedefs)
-		if (linedef->lineid == lineid)
+		if (linedef->lineids.contains(lineid))
 			return true;
 
 	return false;
@@ -3448,7 +3454,7 @@ public:
 		UI_Check_Tags *dialog = (UI_Check_Tags *)data;
 
 		// fresh_tag is set externally
-		dialog->inst.level.checks.tagsApplyNewValue(dialog->fresh_tag);
+		dialog->inst.level.checks.tagsApplyNewValue(TagSet(dialog->fresh_tag), true);
 
 		dialog->want_close = true;
 	}
@@ -4762,7 +4768,8 @@ int findFreeTag(const Instance &inst, ObjType type)
 		switch(type)
 		{
 			case ObjType::linedefs:
-				addtag(doc.linedefs[i]->lineid);
+				for(int tag : doc.linedefs[i]->lineids)
+					addtag(tag);
 				break;
 			case ObjType::sectors:
 			{

@@ -66,6 +66,33 @@ int TagSet::ConstIterator::operator*() const
 	}, item);
 }
 
+TagSet::TagSet(const char *string, int defValue)
+{
+	long value;
+	char *endptr = nullptr;
+	const char *pos = string;
+	bool firstSet = false;
+	while(*pos)
+	{
+		value = strtol(pos, &endptr, 0);
+		if(endptr > pos)
+		{
+			if(!firstSet)
+			{
+				first = (int)value;
+				firstSet = true;
+			}
+			else
+				add((int)value);
+			pos = endptr;
+		}
+		else
+			++pos;
+	}
+	if(!firstSet)
+		first = defValue;
+}
+
 void TagSet::add(int value)
 {
 	if(value == first)
@@ -77,4 +104,12 @@ void TagSet::add(int value)
 		return;
 	}
 	more.insert(value);
+}
+
+TagSet TagSet::operator+(const TagSet &other) const
+{
+	TagSet result(*this);
+	for(int n : other)
+		result.add(n);
+	return result;
 }

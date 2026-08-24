@@ -477,8 +477,14 @@ static void UDMF_ParseVertexField(const Document &doc, Vertex *V, const Udmf_Tok
 	}
 }
 
-static void UDMF_ParseLinedefField(const Instance &inst, const Document &doc, LineDef *LD,
-								   const Udmf_Token& field, const Udmf_Token& value)
+struct RawTagSet
+{
+	int id;
+	std::string moreids;
+};
+
+static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &config, const Document &doc, LineDef *LD,
+								   const Udmf_Token& field, const Udmf_Token& value, RawTagSet &rawTagSet)
 {
 	// Note: vertex and sidedef numbers are validated later on
 
@@ -513,7 +519,13 @@ static void UDMF_ParseLinedefField(const Instance &inst, const Document &doc, Li
 		LD->arg5 = value.DecodeInt();
 
 	else if (field.Match("id"))
-		LD->lineid = value.DecodeInt();
+	{
+		rawTagSet.id = value.DecodeInt();
+	}
+	else if (field.Match("moreids") && config.features.udmf_more_ids)
+	{
+		rawTagSet.moreids = value.DecodeString().get();
+	}
 
 	else if (field.Match("blocking"))
 		LD->flags |= MLF_Blocking;
@@ -609,7 +621,7 @@ static void UDMF_ParseSectorField(const Document &doc, Sector *S, const Udmf_Tok
 	}
 }
 
-static void UDMF_ParseObject(const Instance &inst, Document &doc, Udmf_Parser& parser, const Udmf_Token& name)
+static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Document &doc, Udmf_Parser& parser, const Udmf_Token& name)
 {
 	// create a new object of the specified type
 	Objid kind;
@@ -666,6 +678,11 @@ static void UDMF_ParseObject(const Instance &inst, Document &doc, Udmf_Parser& p
 		gLog.printf("skipping unknown block '%s' in UDMF\n", name.c_str());
 	}
 
+	RawTagSet rawTagSet =
+	{
+		.id = -1,
+		.moreids = ""
+	};
 	for (;;)
 	{
 		Udmf_Token tok = parser.Next();
@@ -700,13 +717,19 @@ static void UDMF_ParseObject(const Instance &inst, Document &doc, Udmf_Parser& p
 			UDMF_ParseVertexField(doc, new_V, tok, value);
 
 		if (new_LD)
-			UDMF_ParseLinedefField(inst, doc, new_LD, tok, value);
+		{
+			UDMF_ParseLinedefField(inst, config, doc, new_LD, tok, value, rawTagSet);
+		}
 
 		if (new_SD)
 			UDMF_ParseSidedefField(doc, new_SD, tok, value);
 
 		if (new_S)
 			UDMF_ParseSectorField(doc, new_S, tok, value);
+	}
+	if(new_LD)
+	{
+		new_LD->lineids = TagSet((std::to_string(rawTagSet.id) + " " + rawTagSet.moreids).c_str(), -1);
 	}
 }
 
@@ -763,7 +786,7 @@ void Instance::UDMF_LoadLevel(int loading_level, const Wad_file *load_wad, Docum
 		}
 		if (tok2.Match("{"))
 		{
-			UDMF_ParseObject(*this, doc, *parser, tok);
+			UDMF_ParseObject(*this, conf, doc, *parser, tok);
 			continue;
 		}
 
@@ -898,6 +921,12 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 		if (ld->arg5 != 0)
 			lump->Printf("arg4 = %d;\n", ld->arg5);
 
+		bool first = true;
+		for(int tag : ld->lineids)
+		{
+			if(first)
+				// TODO: write tags
+		}
 		if (ld->lineid != -1)
 			lump->Printf("id = %d;\n", ld->lineid);
 

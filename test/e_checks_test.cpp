@@ -226,7 +226,7 @@ TEST(EChecks, TagsApplyNewValue)
 	inst.edit.Selected.emplace(ObjType::linedefs);
 
 	// Nothing selected: check that nothing happens
-	inst.level.checks.tagsApplyNewValue(1);
+	inst.level.checks.tagsApplyNewValue(TagSet(1), false);
 	for(const auto &line : inst.level.linedefs)
 		ASSERT_EQ(line->arg1, 0);
 	for(const auto &sector : inst.level.sectors)
@@ -236,7 +236,7 @@ TEST(EChecks, TagsApplyNewValue)
 	// Select a couple of lines
 	inst.edit.Selected->set(1);
 	inst.edit.Selected->set(2);
-	inst.level.checks.tagsApplyNewValue(1);
+	inst.level.checks.tagsApplyNewValue(TagSet(1), false);
 	for(const auto &line : inst.level.linedefs)
 		if(line == inst.level.linedefs[1] || line == inst.level.linedefs[2])
 			ASSERT_EQ(line->arg1, 1);
@@ -251,7 +251,7 @@ TEST(EChecks, TagsApplyNewValue)
 	inst.edit.Selected.emplace(ObjType::sectors);
 	inst.edit.Selected->set(2);
 	inst.edit.Selected->set(4);
-	inst.level.checks.tagsApplyNewValue(2);
+	inst.level.checks.tagsApplyNewValue(TagSet(2), false);
 	for(const auto &line : inst.level.linedefs)
 		if(line == inst.level.linedefs[1] || line == inst.level.linedefs[2])
 			ASSERT_EQ(line->arg1, 1);
@@ -265,7 +265,7 @@ TEST(EChecks, TagsApplyNewValue)
 	ASSERT_EQ(inst.tagInMemory, 2);	// changed
 
 	inst.edit.Selected->clear(4);
-	inst.level.checks.tagsApplyNewValue(1);
+	inst.level.checks.tagsApplyNewValue(TagSet(1), false);
 	for(const auto &line : inst.level.linedefs)
 		if(line == inst.level.linedefs[1] || line == inst.level.linedefs[2])
 			ASSERT_EQ(line->arg1, 1);
@@ -287,16 +287,16 @@ TEST(EChecks, TagsApplyNewValue)
 	inst.edit.Selected.emplace(ObjType::linedefs);
 	inst.edit.Selected->set(1);
 	inst.edit.Selected->set(2);
-	inst.level.checks.tagsApplyNewValue(42);
+	inst.level.checks.tagsApplyNewValue(TagSet(42), false);
 	for(const auto &line : inst.level.linedefs)
 		if(line == inst.level.linedefs[1] || line == inst.level.linedefs[2])
 		{
-			ASSERT_EQ(line->lineid, 42);
+			ASSERT_EQ(line->lineids.main(), 42);
 			ASSERT_EQ(line->arg1, 1);	// arg1 left alone
 		}
 		else
 		{
-			ASSERT_EQ(line->lineid, -1);
+			ASSERT_EQ(line->lineids.main(), -1);
 			ASSERT_EQ(line->arg1, 0);
 		}
 	ASSERT_EQ(inst.lineIDInMemory, 42);

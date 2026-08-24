@@ -618,10 +618,8 @@ void UI_LineBox::tag_callback(Fl_Widget *w, void *data)
 {
 	UI_LineBox *box = (UI_LineBox *)data;
 
-	int new_tag = atoi(box->tag->value());
-
 	if (! box->inst.edit.Selected->empty())
-		box->inst.level.checks.tagsApplyNewValue(new_tag);
+		box->inst.level.checks.tagsApplyNewValue(TagSet(box->tag->value(), -1), false);
 }
 
 

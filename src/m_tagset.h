@@ -66,9 +66,14 @@ public:
 		const std::set<int> &rest;
 	};
 
-	explicit TagSet(int value) : first(value)
+	explicit TagSet(int value) : first(value), def(value)
 	{
 	}
+	TagSet(const TagSet &other) = default;
+	TagSet &operator=(const TagSet &other) = default;
+	TagSet(TagSet &&other) = default;
+	TagSet &operator=(TagSet &&other) = default;
+	TagSet(const char *string, int defValue);
 
 	Iterator begin()
 	{
@@ -88,8 +93,26 @@ public:
 	}
 
 	void add(int value);
+
+	int main() const
+	{
+		return first;
+	}
+
+	TagSet operator+(const TagSet &other) const;
+	bool operator==(const TagSet &other) const
+	{
+		return first == other.first && def == other.def && more == other.more;
+	}
+
+	bool contains(int tag) const
+	{
+		return first == tag || more.contains(tag);
+	}
+
 private:
 	int first;
+	int def;
 	std::set<int> more;
 };
 

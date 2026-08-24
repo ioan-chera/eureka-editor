@@ -30,6 +30,8 @@
 #include "DocumentModule.h"
 #include "ui_window.h"
 
+class TagSet;
+
 // the CHECK_xxx functions return the following values:
 enum class CheckResult
 {
@@ -52,7 +54,7 @@ public:
 	}
 
 	void sidedefsUnpack(bool is_after_load) const;
-	void tagsApplyNewValue(int new_tag);
+	void tagsApplyNewValue(const TagSet &tags, bool add);
 	void tagsUsedRange(int *min_tag, int *max_tag) const;
 
 private:

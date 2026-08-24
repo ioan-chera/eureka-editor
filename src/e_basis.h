@@ -82,12 +82,13 @@ using Field = std::variant<
 	int,
 	int      LineDef::*,
 	unsigned LineDef::*,
+	TagSet   LineDef::*,
 	int      Thing::*,
 	double   Thing::*,
 	double   Vertex::*,
 	std::optional<double> Vertex::*
 >;
-using Value = std::variant<int, unsigned, double, std::optional<double>>;
+using Value = std::variant<int, unsigned, double, std::optional<double>, TagSet>;
 
 // E_BASIS
 
@@ -336,6 +337,7 @@ private:
 	bool changeSidedef(int side, SideDef::StringIDAddress field, StringID value);
 	bool changeLinedef(int line, int LineDef::*field, int value);
 	bool changeLinedef(int line, unsigned LineDef::*field, unsigned value);
+	bool changeLinedef(int line, TagSet LineDef::*field, const TagSet &value);
 	void changeLump(LumpType lumpType, std::vector<byte> &&newData);
 	void del(ObjType type, int objnum);
 	void end();
@@ -427,7 +429,7 @@ public:
 	}
 
 	template<typename T>
-	bool changeLinedef(int line, T LineDef::*field, T value)
+	bool changeLinedef(int line, T LineDef::*field, const T &value)
 	{
 		return basis.changeLinedef(line, field, value);
 	}
