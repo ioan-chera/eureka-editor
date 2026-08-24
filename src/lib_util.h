@@ -88,6 +88,9 @@ const V *get(const std::map<K, V> &map, const K &key)
  */
 #define IDENT_SET "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
 
+template<class... Ts>
+struct overloaded : Ts... { using Ts::operator()...; };
+
 #endif  /* __EUREKA_YUTIL_H__ */
 
 //--- editor settings ---

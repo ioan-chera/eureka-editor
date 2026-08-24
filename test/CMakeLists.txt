@@ -83,6 +83,7 @@ add_executable(
     m_parse_test.cpp
     m_select_test.cpp
     m_streams_test.cpp
+    m_tagset_test.cpp
     m_testmap_test.cpp
     m_udmf_test.cpp
     main_test.cpp

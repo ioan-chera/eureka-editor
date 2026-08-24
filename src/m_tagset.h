@@ -30,16 +30,40 @@ public:
 	class Iterator
 	{
 	public:
-		explicit Iterator(int &pointee, std::set<int> &rest) : item(&pointee), rest(rest)
+		Iterator(int &pointee, std::set<int> &rest) : item(&pointee), rest(rest)
 		{
 		}
-		explicit Iterator(const std::set<int>::iterator &pointee, std::set<int> &rest) : item(pointee), rest(rest)
+		Iterator(const std::set<int>::iterator &pointee, std::set<int> &rest) : item(pointee), rest(rest)
 		{
 		}
 		Iterator &operator++();
+		bool operator !=(const Iterator &other) const
+		{
+			return item.index() != other.item.index() || (std::holds_alternative<std::set<int>::iterator>(item) && std::get<std::set<int>::iterator>(item) != std::get<std::set<int>::iterator>(other.item));
+		}
+		int operator*() const;
 	private:
 		std::variant<int *, std::set<int>::iterator> item;
 		std::set<int> &rest;
+	};
+	class ConstIterator
+	{
+	public:
+		ConstIterator(const int &pointee, const std::set<int> &rest) : item(&pointee), rest(rest)
+		{
+		}
+		ConstIterator(const std::set<int>::const_iterator &pointee, const std::set<int> &rest) : item(pointee), rest(rest)
+		{
+		}
+		ConstIterator &operator++();
+		bool operator !=(const ConstIterator &other) const
+		{
+			return item.index() != other.item.index() || (std::holds_alternative<std::set<int>::const_iterator>(item) && std::get<std::set<int>::const_iterator>(item) != std::get<std::set<int>::const_iterator>(other.item));
+		}
+		int operator*() const;
+	private:
+		std::variant<const int *, std::set<int>::const_iterator> item;
+		const std::set<int> &rest;
 	};
 
 	explicit TagSet(int value) : first(value)
@@ -54,6 +78,16 @@ public:
 	{
 		return Iterator(more.end(), more);
 	}
+	ConstIterator begin() const
+	{
+		return ConstIterator(first, more);
+	}
+	ConstIterator end() const
+	{
+		return ConstIterator(more.cend(), more);
+	}
+
+	void add(int value);
 private:
 	int first;
 	std::set<int> more;

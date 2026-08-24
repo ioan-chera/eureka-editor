@@ -19,7 +19,7 @@
 //------------------------------------------------------------------------
 
 #include "m_tagset.h"
-#include "main.h"
+#include "lib_util.h"
 
 TagSet::Iterator &TagSet::Iterator::operator++()
 {
@@ -28,8 +28,53 @@ TagSet::Iterator &TagSet::Iterator::operator++()
 			item = rest.begin();
 		},
 		[this](std::set<int>::iterator it) {
-			item = it + 1;
+			item = ++it;
 		}
 	}, item);
 	return *this;
+}
+
+int TagSet::Iterator::operator*() const
+{
+	return std::visit(overloaded {
+		[](auto &&arg) {
+			return *arg;
+		}
+	}, item);
+}
+
+
+TagSet::ConstIterator &TagSet::ConstIterator::operator++()
+{
+	std::visit(overloaded {
+		[this](const int *) {
+			item = rest.cbegin();
+		},
+		[this](std::set<int>::const_iterator it) {
+			item = ++it;
+		}
+	}, item);
+	return *this;
+}
+
+int TagSet::ConstIterator::operator*() const
+{
+	return std::visit(overloaded {
+		[](auto &&arg) {
+			return *arg;
+		}
+	}, item);
+}
+
+void TagSet::add(int value)
+{
+	if(value == first)
+		return;
+	if(value < first)
+	{
+		more.insert(first);
+		first = value;
+		return;
+	}
+	more.insert(value);
 }
