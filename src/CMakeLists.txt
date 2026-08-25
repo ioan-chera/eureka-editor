@@ -201,8 +201,6 @@ add_library(
     m_bitvec.h
     m_strings.cc
     m_strings.h
-    m_tagset.cc
-    m_tagset.h
     m_parse.cc
     m_parse.h
     m_streams.cc

@@ -928,7 +928,7 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 			if(first)
 			{
 				if(tag != -1)
-					lump->Printf("id = %d\n", tag);
+					lump->Printf("id = %d;\n", tag);
 				first = false;
 			}
 			else
@@ -939,7 +939,7 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 			}
 		}
 		if(!moreIDsString.empty())
-			lump->Printf("moreids = \"%s\";", moreIDsString.c_str());
+			lump->Printf("moreids = \"%s\";\n", moreIDsString.c_str());
 
 		// linedef flags
 		WrFlag(lump, ld->flags, "blocking",      MLF_Blocking);

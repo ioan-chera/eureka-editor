@@ -1677,7 +1677,7 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
                 else
                 {
                     SpecialTagInfo linfo;
-					TagSet lineids(-1);
+					TagSet lineids(-1, -1);
                     if(!getSpecialTagInfo(ObjType::linedefs, m, line.type, &line, inst.conf, linfo)
                        || linfo.selflineid <= 0)
                     {

@@ -20,8 +20,8 @@
 #ifndef LINEDEF_H_
 #define LINEDEF_H_
 
-#include "m_tagset.h"
 #include "Side.h"
+#include <set>
 
 class LineDef
 {
@@ -42,7 +42,7 @@ public:
 	int arg4 = 0;
 	int arg5 = 0;
 
-	TagSet lineids{-1};
+	std::set<int> lineids;
 
 public:
 	bool TouchesVertex(int v_num) const

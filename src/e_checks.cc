@@ -3035,7 +3035,7 @@ void ChecksModule::tagsUsedRange(int *min_tag, int *max_tag) const
 }
 
 
-void ChecksModule::tagsApplyNewValue(const TagSet &tags, bool add)
+void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 {
 	// uses the current selection (caller must set it up)
 
@@ -3124,7 +3124,7 @@ void Instance::CMD_ApplyTag()
 	}
 	else
 	{
-		level.checks.tagsApplyNewValue(TagSet(new_tag), true);
+		level.checks.tagsApplyNewValue(TagSet(new_tag, edit.mode == ObjType::linedefs ? -1 : 0), true);
 	}
 
 	if (unselect == SelectHighlight::unselect)
@@ -3454,7 +3454,7 @@ public:
 		UI_Check_Tags *dialog = (UI_Check_Tags *)data;
 
 		// fresh_tag is set externally
-		dialog->inst.level.checks.tagsApplyNewValue(TagSet(dialog->fresh_tag), true);
+		dialog->inst.level.checks.tagsApplyNewValue(TagSet(dialog->fresh_tag, dialog->inst.edit.mode == ObjType::linedefs ? -1 : 0), true);
 
 		dialog->want_close = true;
 	}

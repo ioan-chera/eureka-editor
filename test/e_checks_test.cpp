@@ -226,7 +226,7 @@ TEST(EChecks, TagsApplyNewValue)
 	inst.edit.Selected.emplace(ObjType::linedefs);
 
 	// Nothing selected: check that nothing happens
-	inst.level.checks.tagsApplyNewValue(TagSet(1), false);
+	inst.level.checks.tagsApplyNewValue(TagSet(1, -1), false);
 	for(const auto &line : inst.level.linedefs)
 		ASSERT_EQ(line->arg1, 0);
 	for(const auto &sector : inst.level.sectors)
@@ -236,7 +236,7 @@ TEST(EChecks, TagsApplyNewValue)
 	// Select a couple of lines
 	inst.edit.Selected->set(1);
 	inst.edit.Selected->set(2);
-	inst.level.checks.tagsApplyNewValue(TagSet(1), false);
+	inst.level.checks.tagsApplyNewValue(TagSet(1, -1), false);
 	for(const auto &line : inst.level.linedefs)
 		if(line == inst.level.linedefs[1] || line == inst.level.linedefs[2])
 			ASSERT_EQ(line->arg1, 1);
@@ -251,7 +251,7 @@ TEST(EChecks, TagsApplyNewValue)
 	inst.edit.Selected.emplace(ObjType::sectors);
 	inst.edit.Selected->set(2);
 	inst.edit.Selected->set(4);
-	inst.level.checks.tagsApplyNewValue(TagSet(2), false);
+	inst.level.checks.tagsApplyNewValue(TagSet(2, 0), false);
 	for(const auto &line : inst.level.linedefs)
 		if(line == inst.level.linedefs[1] || line == inst.level.linedefs[2])
 			ASSERT_EQ(line->arg1, 1);
@@ -265,7 +265,7 @@ TEST(EChecks, TagsApplyNewValue)
 	ASSERT_EQ(inst.tagInMemory, 2);	// changed
 
 	inst.edit.Selected->clear(4);
-	inst.level.checks.tagsApplyNewValue(TagSet(1), false);
+	inst.level.checks.tagsApplyNewValue(TagSet(1, 0), false);
 	for(const auto &line : inst.level.linedefs)
 		if(line == inst.level.linedefs[1] || line == inst.level.linedefs[2])
 			ASSERT_EQ(line->arg1, 1);
@@ -287,7 +287,7 @@ TEST(EChecks, TagsApplyNewValue)
 	inst.edit.Selected.emplace(ObjType::linedefs);
 	inst.edit.Selected->set(1);
 	inst.edit.Selected->set(2);
-	inst.level.checks.tagsApplyNewValue(TagSet(42), false);
+	inst.level.checks.tagsApplyNewValue(TagSet(42, -1), false);
 	for(const auto &line : inst.level.linedefs)
 		if(line == inst.level.linedefs[1] || line == inst.level.linedefs[2])
 		{
