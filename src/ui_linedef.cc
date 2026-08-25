@@ -766,7 +766,7 @@ void UI_LineBox::UpdateField()
 		const auto L = inst.level.linedefs[obj];
 
 		if(inst.loaded.levelFormat == MapFormat::udmf)
-			mFixUp.setInputValue(tag, SString(inst.level.linedefs[obj]->lineid).c_str());
+			mFixUp.setInputValue(tag, inst.level.linedefs[obj]->lineids.toString().c_str());
 		else
 			mFixUp.setInputValue(tag, SString(inst.level.linedefs[obj]->arg1).c_str());
 

@@ -1784,10 +1784,8 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
 		bool gotInfo = getSpecialTagInfo(objtype, objnum, line->type, line.get(), inst.conf, info);
         if(gotInfo)
             highlightTaggedItems(info);
-		TagSet myTags(-1);
         if(inst.loaded.levelFormat == MapFormat::doom)
         {
-			myTags.setOne(line->arg1);
             highlightTaggingTriggers(line->arg1, &SpecialTagInfo::lineids,
                                      &SpecialTagInfo::numlineids, objtype, objnum);
         }
@@ -1795,14 +1793,16 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
         {
             if(gotInfo && info.selflineid > 0)
             {
-				myTags.setOne(info.l)
                 highlightTaggingTriggers(info.selflineid, &SpecialTagInfo::lineids,
                                          &SpecialTagInfo::numlineids, objtype, objnum);
             }
 			else if(inst.loaded.levelFormat == MapFormat::udmf)
 			{
-				highlightTaggingTriggers(line->lineid, &SpecialTagInfo::lineids,
-                                         &SpecialTagInfo::numlineids, objtype, objnum);
+				for(int tag : line->lineids)
+				{
+					highlightTaggingTriggers(tag, &SpecialTagInfo::lineids,
+											 &SpecialTagInfo::numlineids, objtype, objnum);
+				}
 			}
         }
     }

@@ -123,3 +123,11 @@ bool TagSet::hasNonDefault() const
 			return true;
 	return false;
 }
+
+std::string TagSet::toString() const
+{
+	std::string result = std::to_string(first);
+	for(int n : more)
+		result += " " + std::to_string(n);
+	return result;
+}

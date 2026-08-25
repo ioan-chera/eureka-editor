@@ -118,6 +118,8 @@ public:
 		more.clear();
 	}
 
+	std::string toString() const;
+
 private:
 	int first;
 	int def;

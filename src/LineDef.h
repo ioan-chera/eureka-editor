@@ -44,8 +44,6 @@ public:
 
 	TagSet lineids{-1};
 
-	int lineid = -1;
-
 public:
 	bool TouchesVertex(int v_num) const
 	{
