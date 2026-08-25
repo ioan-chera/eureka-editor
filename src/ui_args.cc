@@ -236,15 +236,19 @@ void UI_ArgField::setAsLineID(const Document &doc, const ConfigData &config)
 	{
 		const LineDef &line = *doc.linedefs[i];
 		SpecialTagInfo linfo;
-		int lineid = 0;
+		std::set<int> lineidsToAdd;
 		if(getSpecialTagInfo(ObjType::linedefs, i, line.type, &line, config, linfo) &&
 		   linfo.selflineid >= 1)
 		{
-			lineid = linfo.selflineid;
+			lineidsToAdd.insert(linfo.selflineid);
 		}
-		else if(line.lineid >= 1)
-			lineid = line.lineid;
-		lineids.insert(lineid);
+		else if(line.lineids.hasNonDefault())
+		{
+			for(int lineid : line.lineids)
+				if(lineid >= 1)
+					lineidsToAdd.insert(lineid);
+		}
+		lineids.insert(lineidsToAdd.begin(), lineidsToAdd.end());
 	}
 	makeTagList(lineids);
 }

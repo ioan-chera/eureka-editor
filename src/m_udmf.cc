@@ -922,13 +922,24 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 			lump->Printf("arg4 = %d;\n", ld->arg5);
 
 		bool first = true;
+		std::string moreIDsString;
 		for(int tag : ld->lineids)
 		{
 			if(first)
-				// TODO: write tags
+			{
+				if(tag != -1)
+					lump->Printf("id = %d\n", tag);
+				first = false;
+			}
+			else
+			{
+				if(!moreIDsString.empty())
+					moreIDsString.push_back(' ');
+				moreIDsString += std::to_string(tag);
+			}
 		}
-		if (ld->lineid != -1)
-			lump->Printf("id = %d;\n", ld->lineid);
+		if(!moreIDsString.empty())
+			lump->Printf("moreids = \"%s\";", moreIDsString.c_str());
 
 		// linedef flags
 		WrFlag(lump, ld->flags, "blocking",      MLF_Blocking);

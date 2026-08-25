@@ -1677,20 +1677,20 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
                 else
                 {
                     SpecialTagInfo linfo;
-					int lineid = 0;
+					TagSet lineids(-1);
                     if(!getSpecialTagInfo(ObjType::linedefs, m, line.type, &line, inst.conf, linfo)
                        || linfo.selflineid <= 0)
                     {
 						// This is the normal UDMF case: lineid is "id", not from 121
-						if(inst.loaded.levelFormat == MapFormat::udmf && line.lineid >= 1)
-							lineid = line.lineid;
-						else 
+						if(inst.loaded.levelFormat == MapFormat::udmf && line.lineids.hasNonDefault())
+							lineids = line.lineids;
+						else
 							continue;
                     }
 					else
-						lineid = linfo.selflineid;
+						lineids.setOne(linfo.selflineid);
                     for(int i = 0; i < info.numlineids; ++i)
-                        if(lineid == info.lineids[i])
+                        if(lineids.contains(info.lineids[i]))
 						{
 							DrawHighlight(ObjType::linedefs, m);
 							DrawConnection(info.type, info.objnum, ObjType::linedefs, m);
@@ -1784,8 +1784,10 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
 		bool gotInfo = getSpecialTagInfo(objtype, objnum, line->type, line.get(), inst.conf, info);
         if(gotInfo)
             highlightTaggedItems(info);
+		TagSet myTags(-1);
         if(inst.loaded.levelFormat == MapFormat::doom)
         {
+			myTags.setOne(line->arg1);
             highlightTaggingTriggers(line->arg1, &SpecialTagInfo::lineids,
                                      &SpecialTagInfo::numlineids, objtype, objnum);
         }
@@ -1793,6 +1795,7 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
         {
             if(gotInfo && info.selflineid > 0)
             {
+				myTags.setOne(info.l)
                 highlightTaggingTriggers(info.selflineid, &SpecialTagInfo::lineids,
                                          &SpecialTagInfo::numlineids, objtype, objnum);
             }

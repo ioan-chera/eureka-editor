@@ -113,3 +113,13 @@ TagSet TagSet::operator+(const TagSet &other) const
 		result.add(n);
 	return result;
 }
+
+bool TagSet::hasNonDefault() const
+{
+	if(first != def)
+		return true;
+	for(int tag : more)
+		if(tag != def)
+			return true;
+	return false;
+}

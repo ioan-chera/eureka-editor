@@ -110,6 +110,14 @@ public:
 		return first == tag || more.contains(tag);
 	}
 
+	bool hasNonDefault() const;
+
+	void setOne(int value)
+	{
+		first = value;
+		more.clear();
+	}
+
 private:
 	int first;
 	int def;

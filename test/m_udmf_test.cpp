@@ -77,7 +77,7 @@ TEST(MUdmf, LoadUDMFThenWrite)
 	ASSERT_EQ(inst.level.sectors[0]->ceilh, 100);
 
 	ASSERT_EQ(inst.level.numLinedefs(), 1);
-	ASSERT_EQ(inst.level.linedefs[0]->lineid, -1);
+	ASSERT_EQ(inst.level.linedefs[0]->lineids.main(), -1);
 	ASSERT_EQ(inst.level.linedefs[0]->flags, MLF_Blocking | MLF_TwoSided);
 	ASSERT_EQ(inst.level.linedefs[0]->udmfFlags, MLF_UDMF_passuse | MLF_UDMF_translucent);
 
