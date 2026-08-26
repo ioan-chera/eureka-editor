@@ -37,6 +37,7 @@
 #include "Thing.h"
 #include "Vertex.h"
 #include <memory>
+#include <optional>
 #include <stack>
 #include <variant>
 
@@ -338,6 +339,7 @@ private:
 	bool changeLinedef(int line, int LineDef::*field, int value);
 	bool changeLinedef(int line, unsigned LineDef::*field, unsigned value);
 	bool changeLinedef(int line, std::set<int> LineDef::*field, const std::set<int> &value);
+	bool changeLinedef(int line, std::set<int> LineDef::*field, std::set<int> &&value);
 	void changeLump(LumpType lumpType, std::vector<byte> &&newData);
 	void del(ObjType type, int objnum);
 	void end();
@@ -432,6 +434,11 @@ public:
 	bool changeLinedef(int line, T LineDef::*field, const T &value)
 	{
 		return basis.changeLinedef(line, field, value);
+	}
+	template<typename T>
+	bool changeLinedef(int line, T LineDef::*field, T &&value)
+	{
+		return basis.changeLinedef(line, field, std::move(value));
 	}
 
 	void changeLump(LumpType lumpType, std::vector<byte> &&newData)

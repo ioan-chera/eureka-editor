@@ -483,6 +483,25 @@ struct RawTagSet
 	std::string moreids;
 };
 
+static void parseMoreIDs(const SString &moreids, std::function<void(int)> &&callback)
+{
+	const char *backing = moreids.c_str();
+	const char *p = backing;
+	char *endptr = nullptr;
+
+	while(*p)
+	{
+		long value = strtol(p, &endptr, 10);
+		if(endptr > p)
+		{
+			callback((int)value);
+			p = endptr;
+		}
+		else
+			break;
+	}
+}
+
 static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &config, const Document &doc, LineDef *LD,
 								   const Udmf_Token& field, const Udmf_Token& value, RawTagSet &rawTagSet)
 {
@@ -520,10 +539,14 @@ static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &confi
 
 	else if (field.Match("id"))
 	{
-		rawTagSet.id = value.DecodeInt();
+		int idValue = value.DecodeInt();
+		if(idValue != -1)
+			LD->lineids.insert(idValue);
 	}
 	else if (field.Match("moreids") && config.features.udmf_more_ids)
 	{
+		SString moreids = value.DecodeString();
+		// todo
 		rawTagSet.moreids = value.DecodeString().get();
 	}
 
@@ -729,6 +752,7 @@ static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Doc
 	}
 	if(new_LD)
 	{
+		if(rawTagSet.id != -1 || rawTagSet.moreids)
 		new_LD->lineids = TagSet((std::to_string(rawTagSet.id) + " " + rawTagSet.moreids).c_str(), -1);
 	}
 }

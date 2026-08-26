@@ -3051,16 +3051,28 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 			{
 				if(inst.loaded.levelFormat == MapFormat::udmf)
 				{
-					op.changeLinedef(*it, &LineDef::lineids,
-									 add ? doc.linedefs[*it]->lineids + tags : tags);
+					if(inst.conf.features.udmf_more_ids)
+					{
+						if(add)
+						{
+							std::set<int> newset = doc.linedefs[*it]->lineids;
+							
+							newset.insert(tags.begin(), tags.end());
+							op.changeLinedef(*it, &LineDef::lineids, std::move(newset));
+						}
+						else
+							op.changeLinedef(*it, &LineDef::lineids, tags);
+					}
+					else
+						op.changeLinedef(*it, &LineDef::lineids, std::set<int>{ *tags.begin() });
 				}
 				else
-					op.changeLinedef(*it, &LineDef::arg1, tags.main());
+					op.changeLinedef(*it, &LineDef::arg1, *tags.begin());
 				changed = true;
 			}
 			else if (inst.edit.mode == ObjType::sectors)
 			{
-				op.changeSector(*it, Sector::F_TAG, tags.main());
+				op.changeSector(*it, Sector::F_TAG, *tags.begin());
 				changed = true;
 			}
 		}
@@ -3068,9 +3080,9 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 	if(changed)
 	{
 		if(inst.loaded.levelFormat == MapFormat::udmf && inst.edit.mode == ObjType::linedefs)
-			inst.lineIDInMemory = tags.main();
+			inst.lineIDsInMemory = tags;
 		else
-			inst.tagInMemory = tags.main();
+			inst.tagInMemory = *tags.begin();
 	}
 }
 
@@ -3110,7 +3122,7 @@ void Instance::CMD_ApplyTag()
 
 	std::set<int> new_tags;
 	if(do_last)
-		new_tags = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ? lineIDsInMemory : tagInMemory;
+		new_tags = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ? lineIDsInMemory : std::set<int>{ tagInMemory };
 	else
 	{
 		int new_tag = findFreeTag(*this, edit.mode);
@@ -3457,7 +3469,7 @@ public:
 		UI_Check_Tags *dialog = (UI_Check_Tags *)data;
 
 		// fresh_tag is set externally
-		dialog->inst.level.checks.tagsApplyNewValue(TagSet(dialog->fresh_tag, dialog->inst.edit.mode == ObjType::linedefs ? -1 : 0), true);
+		dialog->inst.level.checks.tagsApplyNewValue({ dialog->fresh_tag }, true);
 
 		dialog->want_close = true;
 	}

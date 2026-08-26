@@ -242,7 +242,7 @@ void UI_ArgField::setAsLineID(const Document &doc, const ConfigData &config)
 		{
 			lineidsToAdd.insert(linfo.selflineid);
 		}
-		else if(line.lineids.hasNonDefault())
+		else if(!line.lineids.empty())
 		{
 			for(int lineid : line.lineids)
 				if(lineid >= 1)

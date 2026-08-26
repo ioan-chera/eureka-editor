@@ -378,7 +378,7 @@ bool Basis::change(ObjType type, int objnum, Field field, Value value)
 	op.objtype = type;
 	op.field = field;
 	op.objnum = objnum;
-	op.value = value;
+	op.value = std::move(value);
 
 	SYS_ASSERT(mCurrentGroup.isActive());
 
@@ -477,6 +477,12 @@ bool Basis::changeLinedef(int line, std::set<int> LineDef::*field, const std::se
 	SYS_ASSERT(line >= 0 && line < doc.numLinedefs());
 
 	return change(ObjType::linedefs, line, field, value);
+}
+bool Basis::changeLinedef(int line, std::set<int> LineDef::*field, std::set<int> &&value)
+{
+	SYS_ASSERT(line >= 0 && line < doc.numLinedefs());
+
+	return change(ObjType::linedefs, line, field, std::move(value));
 }
 
 //
