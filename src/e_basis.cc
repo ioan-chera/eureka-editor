@@ -472,7 +472,7 @@ bool Basis::changeLinedef(int line, unsigned LineDef::*field, unsigned value)
 
 	return change(ObjType::linedefs, line, field, value);
 }
-bool Basis::changeLinedef(int line, TagSet LineDef::*field, const TagSet &value)
+bool Basis::changeLinedef(int line, std::set<int> LineDef::*field, const std::set<int> &value)
 {
 	SYS_ASSERT(line >= 0 && line < doc.numLinedefs());
 
@@ -726,11 +726,11 @@ void Basis::EditUnit::rawChange(Basis &basis)
 					break;
 			}
 		},
-		[&basis, this](TagSet LineDef::*field) {
+		[&basis, this](std::set<int> LineDef::*field) {
 			switch(objtype)
 			{
 				case ObjType::linedefs:
-					std::swap(basis.doc.linedefs[objnum].get()->*field, std::get<TagSet>(value));
+					std::swap(basis.doc.linedefs[objnum].get()->*field, std::get<std::set<int>>(value));
 					break;
 				default:
 					BugError("Basis::EditOperation::rawChange(linedefUnsigned): bad objtype %u\n", (unsigned)objtype);

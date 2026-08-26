@@ -1833,6 +1833,12 @@ void LevelData::LoadLevel()
 
 	GetVertices();
 
+	enum
+	{
+		PRECMIN = 900,
+		PRECMAX = 1000,
+	};
+
 	for(auto &L : doc.linedefs)
 	{
 		if (L->right >= 0 || L->left >= 0)
@@ -1841,10 +1847,21 @@ void LevelData::LoadLevel()
 		// init some fake flags
 		L->flags &= ~(MLF_IS_PRECIOUS | MLF_IS_OVERLAP);
 
-		int preciousTag = format == MapFormat::udmf ? L->lineids.main() : L->arg1;
-
-		if (preciousTag >= 900 && preciousTag < 1000)
-			L->flags |= MLF_IS_PRECIOUS;
+		if(format == MapFormat::udmf)
+		{
+			if(!L->lineids.empty() && *L->lineids.begin() <= PRECMAX && *L->lineids.end() >= PRECMIN)
+				for(int lineid : L->lineids)
+					if(lineid >= PRECMIN && lineid <= PRECMAX)
+					{
+						L->flags |= MLF_IS_PRECIOUS;
+						break;
+					}
+		}
+		else
+		{
+			if (L->arg1 >= PRECMIN && L->arg1 < PRECMAX)
+				L->flags |= MLF_IS_PRECIOUS;
+		}
 	}
 
 	PrintDetail("Loaded %d vertices, %d sectors, %d sides, %d lines, %d things\n",

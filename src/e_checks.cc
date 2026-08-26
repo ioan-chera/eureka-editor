@@ -3108,24 +3108,27 @@ void Instance::CMD_ApplyTag()
 		return;
 	}
 
-	int new_tag;
+	std::set<int> new_tags;
 	if(do_last)
-		new_tag = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ? lineIDInMemory : tagInMemory;
+		new_tags = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ? lineIDsInMemory : tagInMemory;
 	else
-		new_tag = findFreeTag(*this, edit.mode);
+	{
+		int new_tag = findFreeTag(*this, edit.mode);
 
-	if (new_tag <= 0)
-	{
-		Beep("No last tag");
+		if (new_tag <= 0)
+		{
+			Beep("No last tag");
+			return;
+		}
+		if (new_tag > 32767 && loaded.levelFormat != MapFormat::udmf)
+		{
+			Beep("Out of tag numbers");
+			return;
+		}
+		new_tags.insert(new_tag);
 	}
-	else if (new_tag > 32767 && loaded.levelFormat != MapFormat::udmf)
-	{
-		Beep("Out of tag numbers");
-	}
-	else
-	{
-		level.checks.tagsApplyNewValue(TagSet(new_tag, edit.mode == ObjType::linedefs ? -1 : 0), true);
-	}
+
+	level.checks.tagsApplyNewValue(new_tags, true);
 
 	if (unselect == SelectHighlight::unselect)
 		Selection_Clear(true /* nosave */);

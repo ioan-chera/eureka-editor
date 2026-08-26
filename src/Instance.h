@@ -35,6 +35,7 @@
 #include "w_wad.h"
 #include "WadData.h"
 
+#include <set>
 #include <unordered_map>
 
 class Fl_RGB_Image;
@@ -511,7 +512,7 @@ public:	// will be private when we encapsulate everything
 	nodebuildinfo_t *nb_info = nullptr;
 	
 	int tagInMemory = 0;
-	int lineIDInMemory = 0;
+	std::set<int> lineIDsInMemory;
 
 	WadData wad;
 
