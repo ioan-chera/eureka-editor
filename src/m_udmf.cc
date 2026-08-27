@@ -736,11 +736,16 @@ static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Doc
 		if (new_S)
 			UDMF_ParseSectorField(doc, new_S, tok, value);
 	}
-	if(new_LD && !hasId && !new_LD->lineids.empty())
+	if(new_LD)
 	{
-		// We god moreids but no id in the TEXTMAP linedef: be careful to include the -1 default
-		// tag corresponding to the omitted "id"
-		new_LD->lineids.insert(-1);
+		if(!hasId && !new_LD->lineids.empty())
+		{
+			// We god moreids but no id in the TEXTMAP linedef: be careful to include the -1
+			// default tag corresponding to the omitted "id"
+			new_LD->lineids.insert(-1);
+		}
+		else if(new_LD->lineids.size() == 1 && new_LD->lineids.contains(-1))
+			new_LD->lineids.clear();	// If "-1" is the only element, clear to normalize it.
 	}
 }
 

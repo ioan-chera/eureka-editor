@@ -636,6 +636,8 @@ static std::set<int> parseMultiTag(const Instance &inst, const char *string)
 		}
 		++pos;
 	}
+	if(result.size() == 1 && result.contains(-1))
+		result.clear();
 	return result;
 }
 
