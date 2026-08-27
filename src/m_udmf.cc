@@ -477,12 +477,6 @@ static void UDMF_ParseVertexField(const Document &doc, Vertex *V, const Udmf_Tok
 	}
 }
 
-struct RawTagSet
-{
-	int id;
-	std::string moreids;
-};
-
 static void parseMoreIDs(const SString &moreids, std::function<void(int)> &&callback)
 {
 	const char *backing = moreids.c_str();
@@ -503,7 +497,7 @@ static void parseMoreIDs(const SString &moreids, std::function<void(int)> &&call
 }
 
 static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &config, const Document &doc, LineDef *LD,
-								   const Udmf_Token& field, const Udmf_Token& value, RawTagSet &rawTagSet)
+								   const Udmf_Token& field, const Udmf_Token& value)
 {
 	// Note: vertex and sidedef numbers are validated later on
 
@@ -538,16 +532,14 @@ static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &confi
 		LD->arg5 = value.DecodeInt();
 
 	else if (field.Match("id"))
-	{
-		int idValue = value.DecodeInt();
-		if(idValue != -1)
-			LD->lineids.insert(idValue);
-	}
+		LD->lineids.insert(value.DecodeInt());
 	else if (field.Match("moreids") && config.features.udmf_more_ids)
 	{
 		SString moreids = value.DecodeString();
-		// todo
-		rawTagSet.moreids = value.DecodeString().get();
+		parseMoreIDs(moreids, [LD](int tag)
+		{
+			LD->lineids.insert(tag);
+		});
 	}
 
 	else if (field.Match("blocking"))
@@ -701,11 +693,6 @@ static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Doc
 		gLog.printf("skipping unknown block '%s' in UDMF\n", name.c_str());
 	}
 
-	RawTagSet rawTagSet =
-	{
-		.id = -1,
-		.moreids = ""
-	};
 	for (;;)
 	{
 		Udmf_Token tok = parser.Next();
@@ -740,20 +727,13 @@ static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Doc
 			UDMF_ParseVertexField(doc, new_V, tok, value);
 
 		if (new_LD)
-		{
-			UDMF_ParseLinedefField(inst, config, doc, new_LD, tok, value, rawTagSet);
-		}
+			UDMF_ParseLinedefField(inst, config, doc, new_LD, tok, value);
 
 		if (new_SD)
 			UDMF_ParseSidedefField(doc, new_SD, tok, value);
 
 		if (new_S)
 			UDMF_ParseSectorField(doc, new_S, tok, value);
-	}
-	if(new_LD)
-	{
-		if(rawTagSet.id != -1 || rawTagSet.moreids)
-		new_LD->lineids = TagSet((std::to_string(rawTagSet.id) + " " + rawTagSet.moreids).c_str(), -1);
 	}
 }
 

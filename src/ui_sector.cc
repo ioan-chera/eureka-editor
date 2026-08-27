@@ -554,7 +554,7 @@ void UI_SectorBox::tag_callback(Fl_Widget *w, void *data)
 		new_tag = clamp(-32767, new_tag, 32767);
 
 	if (!box->inst.edit.Selected->empty())
-		box->inst.level.checks.tagsApplyNewValue(TagSet(new_tag, 0), false);
+		box->inst.level.checks.tagsApplyNewValue({ new_tag }, false);
 }
 
 void UI_SectorBox::FreshTag()
@@ -571,7 +571,7 @@ void UI_SectorBox::FreshTag()
 
 	if(!inst.edit.Selected->empty())
 	{
-		inst.level.checks.tagsApplyNewValue(TagSet(new_tag, 0), true);
+		inst.level.checks.tagsApplyNewValue({ new_tag }, true);
 	}
 }
 

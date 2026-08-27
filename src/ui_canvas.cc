@@ -1677,18 +1677,18 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
                 else
                 {
                     SpecialTagInfo linfo;
-					TagSet lineids(-1, -1);
+					std::set<int> lineids;
                     if(!getSpecialTagInfo(ObjType::linedefs, m, line.type, &line, inst.conf, linfo)
                        || linfo.selflineid <= 0)
                     {
 						// This is the normal UDMF case: lineid is "id", not from 121
-						if(inst.loaded.levelFormat == MapFormat::udmf && line.lineids.hasNonDefault())
+						if(inst.loaded.levelFormat == MapFormat::udmf && !line.lineids.empty())
 							lineids = line.lineids;
 						else
 							continue;
                     }
 					else
-						lineids.setOne(linfo.selflineid);
+						lineids.insert(linfo.selflineid);
                     for(int i = 0; i < info.numlineids; ++i)
                         if(lineids.contains(info.lineids[i]))
 						{
