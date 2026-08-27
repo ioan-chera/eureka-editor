@@ -497,7 +497,7 @@ static void parseMoreIDs(const SString &moreids, std::function<void(int)> &&call
 }
 
 static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &config, const Document &doc, LineDef *LD,
-								   const Udmf_Token& field, const Udmf_Token& value)
+								   const Udmf_Token& field, const Udmf_Token& value, bool &hasId)
 {
 	// Note: vertex and sidedef numbers are validated later on
 
@@ -693,6 +693,7 @@ static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Doc
 		gLog.printf("skipping unknown block '%s' in UDMF\n", name.c_str());
 	}
 
+	bool hasId = false;
 	for (;;)
 	{
 		Udmf_Token tok = parser.Next();
@@ -727,13 +728,19 @@ static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Doc
 			UDMF_ParseVertexField(doc, new_V, tok, value);
 
 		if (new_LD)
-			UDMF_ParseLinedefField(inst, config, doc, new_LD, tok, value);
+			UDMF_ParseLinedefField(inst, config, doc, new_LD, tok, value, hasId);
 
 		if (new_SD)
 			UDMF_ParseSidedefField(doc, new_SD, tok, value);
 
 		if (new_S)
 			UDMF_ParseSectorField(doc, new_S, tok, value);
+	}
+	if(new_LD && !hasId && !new_LD->lineids.empty())
+	{
+		// We god moreids but no id in the TEXTMAP linedef: be careful to include the -1 default
+		// tag corresponding to the omitted "id"
+		new_LD->lineids.insert(-1);
 	}
 }
 
