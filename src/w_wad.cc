@@ -678,7 +678,11 @@ std::vector<SpriteLumpRef> Wad_file::findFirstSpriteLump(const SString &stem) co
 		if(stem.length() < 4 && name.substr(0, 4) != foundName.substr(0, 4))
 			continue;
 		if(name[4] == letter)
+		{
+			if(name[5] == '0')
+				return {{lump, false}};
 			result[name[5] - '1'] = {lump, false};
+		}
 		if(name.length() == 8 && name[6] == letter)
 		{
 			if(name[7] == '0')
