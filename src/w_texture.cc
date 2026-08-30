@@ -182,6 +182,9 @@ static void LoadTextureEntry_DOOM(WadData &wad, const ConfigData &config, const 
 	if (width == 0 || height == 0)
 		ThrowException("W_LoadTextures: Texture '%.8s' has zero size\n", raw->name);
 
+	if((unsigned)width * (unsigned)height >= 0x80000000u)	// avoid signed overflow down the line
+		ThrowException("W_LoadTextures: Texture '%.8s' too large\n", raw->name);
+
 	Img_c img(width, height, false);
 	bool is_medusa = false;
 
