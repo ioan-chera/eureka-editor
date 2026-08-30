@@ -576,7 +576,7 @@ void Document::ValidateSidedefRefs(LineDef & ld, int num, const ConfigData &conf
 void Document::ValidateVertexRefs(LineDef &ld, int num, BadCount &bad)
 {
 	if (ld.start >= numVertices() || ld.end >= numVertices() ||
-	    ld.start == ld.end)
+	    ld.start == ld.end || ld.start < 0 || ld.end < 0)
 	{
 		gLog.printf("WARNING: linedef #%d has invalid vertices (%d -> %d)\n",
 		          num, ld.start, ld.end);
@@ -594,7 +594,7 @@ void Document::ValidateVertexRefs(LineDef &ld, int num, BadCount &bad)
 
 void Document::ValidateSectorRef(SideDef &sd, int num, const ConfigData &config, BadCount &bad)
 {
-	if (sd.sector >= numSectors())
+	if (sd.sector >= numSectors() || sd.sector < 0)
 	{
 		gLog.printf("WARNING: sidedef #%d has invalid sector (%d)\n",
 		          num, sd.sector);
