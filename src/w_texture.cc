@@ -73,7 +73,8 @@ static bool CheckTexturesAreStrife(const byte *tex_data, int tex_length, int num
 		int offset = LE_S32(tex_data_s32[1 + n]);
 
 		// ignore invalid offsets here  [ caught later ]
-		if (offset < 4 * num_tex || offset >= tex_length)
+		// upper bound is defined by packed size including patch_count, farthest field in test
+		if (offset < 4 * num_tex || offset + 22 > tex_length)
 			continue;
 
 		const raw_texture_t *raw = (const raw_texture_t *)(tex_data + offset);
@@ -93,6 +94,11 @@ static void LoadTextureEntry_Strife(WadData &wad, const ConfigData &config, cons
 									const byte *pnames, int pname_size, bool skip_first)
 {
 	const raw_strife_texture_t *raw = (const raw_strife_texture_t *)(tex_data + offset);
+	auto rawptr = reinterpret_cast<const byte *>(raw);
+
+	// Upper bound is distanced by packed size without the content
+	if(rawptr < tex_data || rawptr + 18 > tex_data + tex_length)
+		ThrowException("W_LoadTextures: Texture '%.8s' has bad size\n", raw->name);
 
 	// create the new image
 	int width  = LE_U16(raw->width);
@@ -119,6 +125,9 @@ static void LoadTextureEntry_Strife(WadData &wad, const ConfigData &config, cons
 
 	for (int j = 0 ; j < num_patches ; j++, patdef++)
 	{
+		if(reinterpret_cast<const byte *>(patdef) + 6 > tex_data + tex_length)
+			ThrowException("W_LoadTexture: Texture '%.8s' patch error\n", raw->name);
+
 		int xofs = LE_S16(patdef->x_origin);
 		int yofs = LE_S16(patdef->y_origin);
 		int pname_idx = LE_U16(patdef->pname);
@@ -158,6 +167,11 @@ static void LoadTextureEntry_DOOM(WadData &wad, const ConfigData &config, const 
 									const byte *pnames, int pname_size, bool skip_first)
 {
 	const raw_texture_t *raw = (const raw_texture_t *)(tex_data + offset);
+	auto rawptr = reinterpret_cast<const byte *>(raw);
+
+	// Upper bound is distanced by packed size without the content
+	if(rawptr < tex_data || rawptr + 22 > tex_data + tex_length)
+		ThrowException("W_LoadTextures: Texture '%.8s' has bad size\n", raw->name);
 
 	// create the new image
 	int width  = LE_U16(raw->width);
@@ -188,6 +202,9 @@ static void LoadTextureEntry_DOOM(WadData &wad, const ConfigData &config, const 
 
 	for (int j = 0 ; j < num_patches ; j++, patdef++)
 	{
+		if(reinterpret_cast<const byte *>(patdef) + 10 > tex_data + tex_length)
+			ThrowException("W_LoadTexture: Texture '%.8s' patch error\n", raw->name);
+
 		int xofs = LE_S16(patdef->x_origin);
 		int yofs = LE_S16(patdef->y_origin);
 		int pname_idx = LE_U16(patdef->pname);
@@ -235,7 +252,10 @@ static void LoadTexturesLump(WadData &wad, const ConfigData &config, const Lump_
 	const std::vector<byte> &tex_data = lump.getData();
 
 	// at the front of the TEXTUREx lump are some 4-byte integers
-	int32_t *tex_data_s32 = (int32_t *)tex_data.data();
+	const int32_t *tex_data_s32 = (const int32_t *)tex_data.data();
+
+	if(tex_data.size() < 4)
+		ThrowException("W_LoadTextures: TEXTURE1/2 lump is corrupt, no header.\n");
 
 	int num_tex = LE_S32(tex_data_s32[0]);
 
@@ -247,6 +267,8 @@ static void LoadTexturesLump(WadData &wad, const ConfigData &config, const Lump_
 
 	if (num_tex < 0 || num_tex > (1<<20))
 		ThrowException("W_LoadTextures: TEXTURE1/2 lump is corrupt, bad count.\n");
+	if (tex_data.size() < 4 * ((size_t)num_tex + 1))
+		ThrowException("W_LoadTextures: TEXTURE1/2 lump is corrupt, too small.\n");
 
 	bool is_strife = CheckTexturesAreStrife(tex_data.data(), (int)tex_data.size(), num_tex, skip_first);
 
