@@ -723,7 +723,8 @@ bool Wad_file::ReadDirectory(FILE *fp, int total_size)
 		return false;
 	}
 
-	directory.reserve(dir_count);
+	if(dir_count < 100000)	// avoid size attacks with exaggerated dir_count numbers
+		directory.reserve(dir_count);
 
 	for (int _ = 0 ; _ < dir_count ; _++)
 	{
