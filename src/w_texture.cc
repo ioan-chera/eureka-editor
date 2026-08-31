@@ -90,6 +90,24 @@ static bool CheckTexturesAreStrife(const byte *tex_data, int tex_length, int num
 }
 
 
+static void clipExcessiveTexture(int &width, int &height, const char name[8])
+{
+	bool clip = false;
+	if(width > 1024)
+	{
+		width = 1024;
+		clip = true;
+	}
+	if(height > 1024)
+	{
+		height = 1024;
+		clip = true;
+	}
+	if(clip)
+		gLog.printf("Clipped excessively large texture '%.8s'\n", name);
+}
+
+
 static void LoadTextureEntry_Strife(WadData &wad, const ConfigData &config, const byte *tex_data, int tex_length, int offset,
 									const byte *pnames, int pname_size, bool skip_first)
 {
@@ -108,6 +126,8 @@ static void LoadTextureEntry_Strife(WadData &wad, const ConfigData &config, cons
 
 	if (width == 0 || height == 0)
 		ThrowException("W_LoadTextures: Texture '%.8s' has zero size\n", raw->name);
+
+	clipExcessiveTexture(width, height, raw->name);
 
 	Img_c img(width, height, false);
 	bool is_medusa = false;
@@ -182,8 +202,7 @@ static void LoadTextureEntry_DOOM(WadData &wad, const ConfigData &config, const 
 	if (width == 0 || height == 0)
 		ThrowException("W_LoadTextures: Texture '%.8s' has zero size\n", raw->name);
 
-	if((unsigned)width * (unsigned)height >= 0x80000000u)	// avoid signed overflow down the line
-		ThrowException("W_LoadTextures: Texture '%.8s' too large\n", raw->name);
+	clipExcessiveTexture(width, height, raw->name);
 
 	Img_c img(width, height, false);
 	bool is_medusa = false;
