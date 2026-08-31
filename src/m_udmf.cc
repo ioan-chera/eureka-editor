@@ -120,6 +120,8 @@ public:
 
 			if (text.size() < 10)
 				use_len = (int)text.size() - 2;
+			if(use_len < 0)
+				use_len = 0;
 			buffer = text;
 			buffer.erase(0, 1);
 			buffer.erase(use_len, SString::npos);

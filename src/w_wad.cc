@@ -765,24 +765,28 @@ bool Wad_file::ReadDirectory(FILE *fp, int total_size)
 				{
 					gLog.printf("%s: ftell failed with error %d\n", __func__,
 								errno);
+					delete lump;
 					return false;
 				}
 				if(fseek(fp, l_start, SEEK_SET) < 0)
 				{
 					gLog.printf("%s: fseek failed with error %d\n", __func__,
 								errno);
+					delete lump;
 					return false;
 				}
 				if((int)lump->writeData(fp, l_length) < l_length)
 				{
 					gLog.printf("%s: failed reading %d bytes for lump '%s'\n",
 								__func__, l_length, lump->name.c_str());
+					delete lump;
 					return false;
 				}
 				if(fseek(fp, curpos, SEEK_SET) < 0)
 				{
 					gLog.printf("%s: fseek back failed with error %d\n",
 								__func__, errno);
+					delete lump;
 					return false;
 				}
 			}
