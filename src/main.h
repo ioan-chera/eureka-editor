@@ -165,7 +165,8 @@ struct WadData;
 template<class... Ts>
 struct overloaded : Ts... { using Ts::operator()...; };
 
-NewResources loadResources(const LoadingData& loading, const WadData& waddata) noexcept(false);
+NewResources loadResources(const LoadingData& loading, const fs::path &pwadPath,
+						   const WadData& waddata) noexcept(false);
 
 /*
  *  Various global functions

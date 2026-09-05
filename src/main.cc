@@ -955,11 +955,15 @@ static void readPortInfo(std::unordered_map<SString, SString> &parseVars, Loadin
 	}
 }
 
-NewResources loadResources(const LoadingData& loading, const WadData &waddata) noexcept(false)
+NewResources loadResources(const LoadingData& loading, const fs::path &pwadPath,
+						   const WadData &waddata) noexcept(false)
 {
 	auto newres = NewResources();
 	newres.loading = loading;
 	newres.waddata = waddata;
+
+	if(!pwadPath.empty())
+		newres.loading.resourceList.insert(newres.loading.resourceList.begin(), pwadPath);
 
 	gLog.printf("\n");
 	gLog.printf("----- Loading Resources -----\n");
@@ -1034,7 +1038,8 @@ NewResources loadResources(const LoadingData& loading, const WadData &waddata) n
 //
 void Instance::Main_LoadResources(const LoadingData &loading) noexcept(false)
 {
-	auto newres = loadResources(loading, wad);
+	auto newres = loadResources(loading,
+								wad.master.editWad() ? wad.master.editWad()->PathName() : "", wad);
 
 	// Commit it
 	wad = std::move(newres.waddata);

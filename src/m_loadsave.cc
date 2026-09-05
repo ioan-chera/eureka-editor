@@ -266,8 +266,7 @@ void Instance::CMD_NewProject()
 
 		LoadingData loading = loaded;
 		updateLoading(*result, loading);
-		newres = loadResources(loading, wad);
-
+		newres = loadResources(loading, "", wad);
 
 		// determine map name (same as first level in the IWAD)
 		SString map_name = "MAP01";
@@ -1140,7 +1139,7 @@ void OpenFileMap(const fs::path &filename, const SString &map_namem) noexcept(fa
 
 	// These 2 may throw, but it's safe here
 	NewDocument newdoc = gInstance->openDocument(loading, *wad, lev_num);
-	NewResources newres = loadResources(newdoc.loading, gInstance->wad);
+	NewResources newres = loadResources(newdoc.loading, filename, gInstance->wad);
 
 	gInstance->level = std::move(newdoc.doc);
 	gInstance->conf = std::move(newres.config);
@@ -1226,7 +1225,7 @@ void Instance::CMD_OpenMap()
 		NewResources newres = {};
 		try
 		{
-			newres = loadResources(newdoc.loading, this->wad);
+			newres = loadResources(newdoc.loading, wad->PathName(), this->wad);
 		}
 		catch (const std::runtime_error& e)
 		{
