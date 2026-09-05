@@ -149,6 +149,8 @@ void OSX_RunMacBundle(const fs::path &appPath, const SString &testingCommandLine
                 const SString failureReason = [error.localizedFailureReason UTF8String];
                 errorCallback(description, failureReason);
             }
+            else
+                errorCallback("", "");  // no info means valid!
         }];
     }
 }

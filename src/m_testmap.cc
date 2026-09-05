@@ -518,27 +518,30 @@ static void testMapOnMacBundle(const Instance &inst, const fs::path& portPath)
 	GrabWadNamesArgs(inst, args);
 	CalcWarpString(inst.loaded.levelName, args);
 
+	int instanceID = inst.getID();
 	OSX_RunMacBundle(portPath, inst.loaded.testingCommandLine, args,
-					 [](const SString &description, const SString &failureReason)
+					 [instanceID](const SString &description, const SString &failureReason)
 	{
 		struct Context
 		{
-			SString description, failureReason;
+			const int instanceID;
+			const SString description, failureReason;
 		};
 
-		auto context = new Context { description, failureReason };
+		auto context = new Context { instanceID, description, failureReason };
 		Fl::awake([](void *data)
 		{
 			auto context = static_cast<const Context *>(data);
-			// Can't just pass inst, as we don't know if it still exists asynchronously without
-			// overengineering. Plan is to have multiple instances, maybe when we can identify them
-			// by unique ID it will be safe.
-			showTestMapError(nullptr, context->description + "\n\n" + context->failureReason);
+			Instance *inst = getInstanceByID(context->instanceID);
+			if(context->description.good())
+			{
+				showTestMapError(inst, context->description + "\n\n" + context->failureReason);
+			}
+			else if(inst)
+				inst->Status_Set("Started the game");
 			delete context;
 		}, context);
 	});
-
-	setStatusForFireAndForgetLaunching(inst);
 }
 
 static void testMapOnPOSIX(const Instance &inst, const fs::path& portPath)

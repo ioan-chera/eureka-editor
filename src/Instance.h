@@ -2,7 +2,7 @@
 //
 //  Eureka DOOM Editor
 //
-//  Copyright (C) 2020 Ioan Chera
+//  Copyright (C) 2020-2026 Ioan Chera
 //
 //  This program is free software; you can redistribute it and/or
 //  modify it under the terms of the GNU General Public License
@@ -62,6 +62,10 @@ enum SelectNeighborCriterion
 class Instance : public grid::Listener
 {
 public:
+	Instance();
+	~Instance();
+	int getID() const { return mID; }
+
 	// E_COMMANDS
 	void ACT_Click_release();
 	void ACT_Drag_release();
@@ -464,6 +468,8 @@ private:
 	void StoreSelectedTexture(StringID new_tex);
 	void StoreSelectedThing(int new_type);
 
+	int mID;
+
 public:	// will be private when we encapsulate everything
 	Document level{*this};	// level data proper
 
@@ -553,5 +559,7 @@ public:	// will be private when we encapsulate everything
 };
 
 extern Instance *gInstance;	// for now we run with one instance, will have more for the MDI.
+
+Instance *getInstanceByID(int instanceID);
 
 #endif
