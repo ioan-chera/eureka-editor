@@ -439,6 +439,8 @@ bool VertexModule::hasTriangleSectors(int v_num) const
 				otherVertices.push_back(other_v);
 		}
 	}
+	if(otherVertices.empty())
+		return false;
 	for(size_t i = 0; i < otherVertices.size() - 1; ++i)
 	{
 		for(size_t j = i + 1; j < otherVertices.size(); ++j)
