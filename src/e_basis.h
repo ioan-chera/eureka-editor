@@ -337,6 +337,8 @@ private:
 	bool changeVertex(int vert, std::optional<double> Vertex::*field, std::optional<double> value);
 	bool changeSector(int sec, int Sector::*field, int value);
 	bool changeSector(int sec, StringID Sector::*field, StringID value);
+	bool changeSector(int sec, std::set<int> Sector::*field, const std::set<int> &value);
+	bool changeSector(int sec, std::set<int> Sector::*field, std::set<int> &&value);
 	bool changeSidedef(int side, SideDef::IntAddress field, int value);
 	bool changeSidedef(int side, SideDef::StringIDAddress field, StringID value);
 	bool changeLinedef(int line, int LineDef::*field, int value);

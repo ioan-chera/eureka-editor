@@ -554,7 +554,10 @@ void UI_SectorBox::tag_callback(Fl_Widget *w, void *data)
 		new_tag = clamp(-32767, new_tag, 32767);
 
 	if (!box->inst.edit.Selected->empty())
-		box->inst.level.checks.tagsApplyNewValue({ new_tag }, false);
+	{
+		box->inst.level.checks.tagsApplyNewValue(parseMultiTag(box->inst, box->tag->value(), 0),
+												 false);
+	}
 }
 
 void UI_SectorBox::FreshTag()
@@ -732,7 +735,15 @@ void UI_SectorBox::UpdateField()
 	if (inst.level.isSector(obj))
 	{
 		mFixUp.setInputValue(light, SString(sector->light).c_str());
-		mFixUp.setInputValue(tag, SString(sector->tag).c_str());
+		if(inst.loaded.levelFormat == MapFormat::udmf && inst.conf.features.udmf_more_ids)
+			mFixUp.setInputValue(tag, tagsToString(sector->tags).c_str());
+		else
+		{
+			if(sector->tags.empty())
+				mFixUp.setInputValue(tag, "0");
+			else
+				mFixUp.setInputValue(tag, SString(*sector->tags.begin()).c_str());
+		}
 	}
 	else
 	{
@@ -911,6 +922,16 @@ void UI_SectorBox::UpdateTotal(const Document &doc) noexcept
 
 void UI_SectorBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &config)
 {
+	if(config.features.udmf_more_ids)
+	{
+		tag->type(FL_NORMAL_INPUT);
+		tag->label("Tags: ");
+	}
+	else
+	{
+		tag->type(FL_INT_INPUT);
+		tag->label("Tag: ");
+	}
 	for(const SectorFlagButton &button : bm_buttons)
 	{
 		if(button.button)

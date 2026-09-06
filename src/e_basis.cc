@@ -439,6 +439,18 @@ bool Basis::changeSector(int sec, StringID Sector::*field, StringID value)
 
 	return change(ObjType::sectors, sec, field, value);
 }
+bool Basis::changeSector(int sec, std::set<int> Sector::*field, const std::set<int> &value)
+{
+	SYS_ASSERT(sec >= 0 && sec < doc.numSectors());
+
+	return change(ObjType::sectors, sec, field, value);
+}
+bool Basis::changeSector(int sec, std::set<int> Sector::*field, std::set<int> &&value)
+{
+	SYS_ASSERT(sec >= 0 && sec < doc.numSectors());
+
+	return change(ObjType::sectors, sec, field, std::move(value));
+}
 
 
 //

@@ -1069,7 +1069,7 @@ void ObjectsModule::transferSectorProperties(EditOperation &op, int src_sec, int
 
 	op.changeSector(dest_sec, &Sector::light,  sector->light);
 	op.changeSector(dest_sec, &Sector::type,   sector->type);
-	op.changeSector(dest_sec, &Sector::tag,    sector->tag);
+	op.changeSector(dest_sec, &Sector::tags,    sector->tags);
 }
 
 

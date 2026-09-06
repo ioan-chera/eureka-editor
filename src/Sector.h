@@ -20,6 +20,7 @@
 #define SECTOR_H_
 
 #include "m_strings.h"
+#include <set>
 
 struct ConfigData;
 
@@ -31,7 +32,7 @@ struct Sector
 	StringID ceil_tex;
 	int light = 160;
 	int type = 0;
-	int tag = 0;
+	std::set<int> tags;
 
 	SString FloorTex() const noexcept;
 	SString CeilTex() const noexcept;

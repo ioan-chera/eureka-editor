@@ -612,49 +612,13 @@ void UI_LineBox::BrowsedItem(BrowserMode kind, int number, const char *name, int
 	}
 }
 
-static std::set<int> parseMultiTag(const Instance &inst, const char *string)
-{
-	// For Doom format, the tag field is visible, and is actually the action sector tag argument.
-	// Preserve classic behavior where it's just atoi with zero default.
-	// Under Hexen format, this tag field is unavailable, as we use the args instead, and lineid
-	// isn't a separate property.
-	if(inst.loaded.levelFormat == MapFormat::doom)
-		return { atoi(string) };
-
-	// UDMF here
-
-	const char *pos = string;
-	char *endptr;
-	std::set<int> result;
-	while(*pos)
-	{
-		long value = strtol(pos, &endptr, 10);
-		if(endptr > pos)
-		{
-			result.insert((int)value);
-			if(result.size() == 1 && !inst.conf.features.udmf_more_ids)
-			{
-				if(*result.begin() == -1)
-					return {};
-				return result;
-			}
-			pos = endptr;
-			continue;
-		}
-		++pos;
-	}
-	if(result.size() == 1 && result.contains(-1))
-		result.clear();
-	return result;
-}
-
 void UI_LineBox::tag_callback(Fl_Widget *w, void *data)
 {
 	UI_LineBox *box = (UI_LineBox *)data;
 
 	if (! box->inst.edit.Selected->empty())
 	{
-		box->inst.level.checks.tagsApplyNewValue(parseMultiTag(box->inst, box->tag->value()),
+		box->inst.level.checks.tagsApplyNewValue(parseMultiTag(box->inst, box->tag->value(), -1),
 												 false);
 	}
 }
@@ -788,21 +752,6 @@ void UI_LineBox::udmfActivation_callback(Fl_Widget *w, void *data)
 
 //------------------------------------------------------------------------
 
-static std::string toString(const std::set<int> &tags)
-{
-	if(tags.empty())
-		return "";
-	std::string result;
-	result.reserve(tags.size() * 5);
-	for(int tag : tags)
-	{
-		if(!result.empty())
-			result.push_back(',');
-		result += std::to_string(tag);
-	}
-	return result;
-}
-
 void UI_LineBox::UpdateField()
 {
 	if(inst.level.isLinedef(obj))
@@ -818,7 +767,7 @@ void UI_LineBox::UpdateField()
 		const auto L = inst.level.linedefs[obj];
 
 		if(inst.loaded.levelFormat == MapFormat::udmf)
-			mFixUp.setInputValue(tag, toString(inst.level.linedefs[obj]->lineids).c_str());
+			mFixUp.setInputValue(tag, tagsToString(inst.level.linedefs[obj]->lineids).c_str());
 		else
 			mFixUp.setInputValue(tag, SString(inst.level.linedefs[obj]->arg1).c_str());
 

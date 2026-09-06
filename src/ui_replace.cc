@@ -1571,7 +1571,14 @@ bool UI_FindAndReplace::Match_Sector(int idx)
 {
 	const auto sector = inst.level.sectors[idx];
 
-	if (! Filter_Tag(sector->tag))
+	bool found = false;
+	for(int tag : sector->tags)
+		if(Filter_Tag(tag))
+		{
+			found = true;
+			break;
+		}
+	if (! found)
 		return false;
 
 	const char *pattern = find_match->value();
@@ -1617,7 +1624,14 @@ bool UI_FindAndReplace::Match_SectorType(int idx)
 	if (! find_numbers->get(sector->type & mask))
 		return false;
 
-	if (! Filter_Tag(sector->tag))
+	bool found = false;
+	for(int tag : sector->tags)
+		if(Filter_Tag(tag))
+		{
+			found = true;
+			break;
+		}
+	if (! found)
 		return false;
 
 	return true;

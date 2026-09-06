@@ -619,7 +619,8 @@ static void UDMF_ParseSidedefField(const Document &doc, SideDef *SD, const Udmf_
 	}
 }
 
-static void UDMF_ParseSectorField(const Document &doc, Sector *S, const Udmf_Token& field, const Udmf_Token& value)
+static void UDMF_ParseSectorField(const ConfigData &config, const Document &doc, Sector *S,
+								  const Udmf_Token& field, const Udmf_Token& value, bool &hasID)
 {
 	if (field.Match("heightfloor"))
 		S->floorh = value.DecodeInt();
@@ -634,7 +635,18 @@ static void UDMF_ParseSectorField(const Document &doc, Sector *S, const Udmf_Tok
 	else if (field.Match("special"))
 		S->type = value.DecodeInt();
 	else if (field.Match("id"))
-		S->tag = value.DecodeInt();
+	{
+		S->tags.insert(value.DecodeInt());
+		hasID = true;
+	}
+	else if (field.Match("moreids") && config.features.udmf_more_ids)
+	{
+		SString moreids = value.DecodeString();
+		parseMoreIDs(moreids, [S](int tag)
+		{
+			S->tags.insert(tag);
+		});
+	}
 	else
 	{
 		gLog.debugPrintf("sector #%d: unknown field '%s'\n", doc.numVertices() -1, field.c_str());
@@ -739,7 +751,7 @@ static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Doc
 			UDMF_ParseSidedefField(doc, new_SD, tok, value);
 
 		if (new_S)
-			UDMF_ParseSectorField(doc, new_S, tok, value);
+			UDMF_ParseSectorField(config, doc, new_S, tok, value, hasId);
 	}
 	if(new_LD)
 	{
@@ -751,6 +763,13 @@ static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Doc
 		}
 		else if(new_LD->lineids.size() == 1 && new_LD->lineids.contains(-1))
 			new_LD->lineids.clear();	// If "-1" is the only element, clear to normalize it.
+	}
+	if(new_S)
+	{
+		if(!hasId && new_S->tags.empty())
+			new_S->tags.insert(0);
+		else if(new_S->tags.size() == 1 && new_S->tags.contains(0))
+			new_S->tags.clear();
 	}
 }
 
@@ -1029,8 +1048,9 @@ static void UDMF_WriteSideDefs(const Document &doc, Lump_c *lump)
 	}
 }
 
-static void UDMF_WriteSectors(const Document &doc, Lump_c *lump)
+static void UDMF_WriteSectors(const Instance &inst, Lump_c *lump)
 {
+	const Document &doc = inst.level;
 	for (int i = 0 ; i < doc.numSectors(); i++)
 	{
 		lump->Printf("sector // %d\n", i);
@@ -1052,8 +1072,25 @@ static void UDMF_WriteSectors(const Document &doc, Lump_c *lump)
 			lump->Printf("lightlevel = %d;\n", sec->light);
 		if (sec->type != 0)
 			lump->Printf("special = %d;\n", sec->type);
-		if (sec->tag != 0)
-			lump->Printf("id = %d;\n", sec->tag);
+		bool first = true;
+		std::string moreIDsString;
+		for(int tag : sec->tags)
+		{
+			if(first)
+			{
+				if(tag != 0)
+					lump->Printf("id = %d;\n", tag);
+				first = false;
+			}
+			else if(inst.conf.features.udmf_more_ids)
+			{
+				if(!moreIDsString.empty())
+					moreIDsString.push_back(' ');
+				moreIDsString += std::to_string(tag);
+			}
+		}
+		if(!moreIDsString.empty())
+			lump->Printf("moreids = \"%s\";\n", moreIDsString.c_str());
 
 		lump->Printf("}\n\n");
 	}
@@ -1066,7 +1103,7 @@ void Instance::UDMF_SaveLevel(const LoadingData& loading, Wad_file& wad) const
 	UDMF_WriteInfo(loading, &lump);
 	UDMF_WriteThings(*this, &lump);
 	UDMF_WriteVertices(level, &lump);
-	UDMF_WriteSectors(level, &lump);
+	UDMF_WriteSectors(*this, &lump);
 	UDMF_WriteSideDefs(level, &lump);
 	UDMF_WriteLineDefs(*this, &lump);
 

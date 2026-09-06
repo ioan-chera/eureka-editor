@@ -27,6 +27,7 @@
 
 #include "ui_panelinput.h"
 
+#include "Instance.h"
 #include "LineDef.h"
 #include "m_game.h"
 #include "Thing.h"
@@ -136,4 +137,55 @@ void MapItemBox::SetObj(int _index, int _count)
 		UnselectPics();
 
 	redraw();
+}
+
+std::string tagsToString(const std::set<int> &tags)
+{
+	if(tags.empty())
+		return "";
+	std::string result;
+	result.reserve(tags.size() * 5);
+	for(int tag : tags)
+	{
+		if(!result.empty())
+			result.push_back(',');
+		result += std::to_string(tag);
+	}
+	return result;
+}
+
+std::set<int> parseMultiTag(const Instance &inst, const char *string, int baseval)
+{
+	// For Doom format, the tag field is visible, and is actually the action sector tag argument.
+	// Preserve classic behavior where it's just atoi with zero default.
+	// Under Hexen format, this tag field is unavailable, as we use the args instead, and lineid
+	// isn't a separate property.
+	if(inst.loaded.levelFormat == MapFormat::doom)
+		return { atoi(string) };
+
+	// UDMF here
+
+	const char *pos = string;
+	char *endptr;
+	std::set<int> result;
+	while(*pos)
+	{
+		long value = strtol(pos, &endptr, 10);
+		if(endptr > pos)
+		{
+			result.insert((int)value);
+			if(result.size() == 1 && !inst.conf.features.udmf_more_ids)
+			{
+				if(*result.begin() == baseval)
+					return {};
+				return result;
+			}
+			pos = endptr;
+			continue;
+		}
+		++pos;
+	}
+	if(result.size() == 1 && result.contains(baseval))
+		result.clear();
+	return result;
 }

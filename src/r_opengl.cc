@@ -1072,7 +1072,7 @@ public:
 					ld_len, x1, y1, x2, y2);
 
 			// draw sides of extrafloors
-			if (front->tag != back->tag)
+			if (front->tags != back->tags)
 			{
 				for (size_t k = 0 ; k < b_ex->floors.size() ; k++)
 				{

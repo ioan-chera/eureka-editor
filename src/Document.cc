@@ -72,7 +72,8 @@ static void ChecksumSector(crc32_c &crc, const Sector *sector)
 	crc += sector->ceilh;
 	crc += sector->light;
 	crc += sector->type;
-	crc += sector->tag;
+	for(int tag : sector->tags)
+		crc += tag;
 
 	crc += sector->FloorTex();
 	crc += sector->CeilTex();

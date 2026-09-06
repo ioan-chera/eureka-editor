@@ -336,7 +336,7 @@ void Instance::commandSectorMerge()
 
 			op.changeSector(new_sec, &Sector::light, ref->light);
 			op.changeSector(new_sec, &Sector::type,  ref->type);
-			op.changeSector(new_sec, &Sector::tag,   ref->tag);
+			op.changeSector(new_sec, &Sector::tags,   ref->tags);
 		}
 
 		for (sel_iter_c it(*edit.Selected) ; !it.done() ; it.next())

@@ -3012,16 +3012,17 @@ void ChecksModule::tagsUsedRange(int *min_tag, int *max_tag) const
 
 	for (i = 0 ; i < doc.numSectors() ; i++)
 	{
-		int tag = doc.sectors[i]->tag;
-
-		// ignore special tags
-		if (inst.conf.features.tag_666 != Tag666Rules::disabled && (tag == 666 || tag == 667))
-			continue;
-
-		if (tag > 0)
+		for(int tag : doc.sectors[i]->tags)
 		{
-			*min_tag = std::min(*min_tag, tag);
-			*max_tag = std::max(*max_tag, tag);
+			// ignore special tags
+			if (inst.conf.features.tag_666 != Tag666Rules::disabled && (tag == 666 || tag == 667))
+				continue;
+
+			if (tag > 0)
+			{
+				*min_tag = std::min(*min_tag, tag);
+				*max_tag = std::max(*max_tag, tag);
+			}
 		}
 	}
 
@@ -3079,9 +3080,23 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 			else if (inst.edit.mode == ObjType::sectors)
 			{
 				int firstTag = tags.empty() ? 0 : *tags.begin();
-				op.changeSector(*it, &Sector::tag, firstTag);
+				if(inst.loaded.levelFormat == MapFormat::udmf && inst.conf.features.udmf_more_ids)
+				{
+					if(add)
+					{
+						std::set<int> newset = doc.sectors[*it]->tags;
+						newset.insert(tags.begin(), tags.end());
+						op.changeSector(*it, &Sector::tags, std::move(newset));
+					}
+					else
+						op.changeSector(*it, &Sector::tags, tags);
+				}
+				else
+				{
+					op.changeSector(*it, &Sector::tags, std::set<int>{ firstTag });
+					singleTagApplied = firstTag;
+				}
 				changed = true;
-				singleTagApplied = firstTag;
 			}
 		}
 	}
@@ -3095,6 +3110,7 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 		else
 		{
 			int firstTag = tags.empty() ? 0 : *tags.begin();
+			// TODO: tags in memory
 			inst.tagInMemory = firstTag;
 		}
 	}
@@ -3176,7 +3192,7 @@ static bool LD_id_exists(int lineid, const Document &doc)
 static bool SEC_tag_exists(int tag, const Document &doc)
 {
 	for (const auto &sector : doc.sectors)
-		if (sector->tag == tag)
+		if (sector->tags.contains(tag))
 			return true;
 
 	return false;
@@ -3189,37 +3205,38 @@ static void Tags_FindUnmatchedSectors(selection_c& secs, const Instance &inst)
 
 	for (int s = 0 ; s < inst.level.numSectors(); s++)
 	{
-		int tag = inst.level.sectors[s]->tag;
-
-		if (tag <= 0)
-			continue;
-
-		// DOOM and Heretic use tag #666 to open doors (etc) on the
-		// death of boss monsters.
-		if (inst.conf.features.tag_666 != Tag666Rules::disabled && (tag == 666 || tag == 667))
-			continue;
-
-		bool found = false;
-		for (int lineIndex = 0; lineIndex < inst.level.numLinedefs(); ++lineIndex)
+		for(int tag : inst.level.sectors[s]->tags)
 		{
-			SpecialTagInfo info{};
-			const auto &linedef = inst.level.linedefs[lineIndex];
-			if(!getSpecialTagInfo(ObjType::linedefs, lineIndex, linedef->type, linedef.get(), inst.conf, info))
-			{
+			if (tag <= 0)
 				continue;
-			}
-			for(int i = 0; i < info.numtags; ++i)
-				if(info.tags[i] == tag)
-				{
-					found = true;
-					break;
-				}
-			if(found)
-				break;
 
+			// DOOM and Heretic use tag #666 to open doors (etc) on the
+			// death of boss monsters.
+			if (inst.conf.features.tag_666 != Tag666Rules::disabled && (tag == 666 || tag == 667))
+				continue;
+
+			bool found = false;
+			for (int lineIndex = 0; lineIndex < inst.level.numLinedefs(); ++lineIndex)
+			{
+				SpecialTagInfo info{};
+				const auto &linedef = inst.level.linedefs[lineIndex];
+				if(!getSpecialTagInfo(ObjType::linedefs, lineIndex, linedef->type, linedef.get(), inst.conf, info))
+				{
+					continue;
+				}
+				for(int i = 0; i < info.numtags; ++i)
+					if(info.tags[i] == tag)
+					{
+						found = true;
+						break;
+					}
+				if(found)
+					break;
+
+			}
+			if (! found)
+				secs.set(s);
 		}
-		if (! found)
-			secs.set(s);
 	}
 }
 
@@ -3450,10 +3467,11 @@ static void Tags_FindBeastMarks(selection_c& secs, const Instance &inst)
 
 	for (int s = 0 ; s < inst.level.numSectors(); s++)
 	{
-		int tag = inst.level.sectors[s]->tag;
-
-		if (! SEC_check_beast_mark(tag, inst))
-			secs.set(s);
+		for(int tag : inst.level.sectors[s]->tags)
+		{
+			if (! SEC_check_beast_mark(tag, inst))
+				secs.set(s);
+		}
 	}
 }
 
@@ -4825,7 +4843,12 @@ int findFreeTag(const Instance &inst, ObjType type)
 	if(type == ObjType::sectors || inst.loaded.levelFormat != MapFormat::udmf)
 	{
 		for(int i = 0; i < doc.numSectors(); ++i)
-			addtag(doc.sectors[i]->tag);
+		{
+			if(doc.sectors[i]->tags.empty())
+				addtag(0);
+			for(int tag : doc.sectors[i]->tags)
+				addtag(tag);
+		}
 	}
 
 	while(tags.count(freetag) || (type == ObjType::sectors &&

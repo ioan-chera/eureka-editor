@@ -35,6 +35,7 @@
 #include "FL/Fl_Input.H"
 #include "FL/Fl_Scroll.H"
 #include <functional>
+#include <set>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -145,5 +146,8 @@ protected:
 	
 	PanelFieldFixUp	mFixUp;
 };
+
+std::string tagsToString(const std::set<int> &tags);
+std::set<int> parseMultiTag(const Instance &inst, const char *string, int baseval);
 
 #endif

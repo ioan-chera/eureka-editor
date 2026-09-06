@@ -296,7 +296,7 @@ static bool GrowContiguousSectors(const Instance &inst, selection_c &seen)
 		if (do_ceil_tex  && (S1->ceil_tex  != S2->ceil_tex))  continue;
 
 		if (do_light   && (S1->light != S2->light)) continue;
-		if (do_tag     && (S1->tag   != S2->tag  )) continue;
+		if (do_tag     && (S1->tags  != S2->tags  )) continue;
 		if (do_special && (S1->type  != S2->type))  continue;
 
 		// check if only one of the sectors is part of current set

@@ -501,7 +501,9 @@ void Document::LoadSectors(int loading_level, const Wad_file *load_wad)
 
 		sec->light = LE_U16(raw.light);
 		sec->type  = LE_U16(raw.type);
-		sec->tag   = LE_S16(raw.tag);
+		sec->tags   = std::set<int>{LE_S16(raw.tag)};
+		if(sec->tags.contains(0))
+			sec->tags.clear();
 
 		sectors.push_back(std::move(sec));
 	}
@@ -1476,7 +1478,10 @@ void Document::SaveSectors(Wad_file &wad) const
 
 		raw.light = LE_U16(sec->light);
 		raw.type  = LE_U16(sec->type);
-		raw.tag   = LE_U16(sec->tag);
+		if(sec->tags.empty())
+			raw.tag = 0;
+		else
+			raw.tag   = LE_U16(*sec->tags.begin());
 
 		lump.Write(&raw, sizeof(raw));
 	}

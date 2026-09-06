@@ -824,14 +824,14 @@ void UI_Canvas::DrawLinedefs()
 					bool have_tag  = false;
 					bool have_type = false;
 
-					if (inst.level.sectors[s1]->tag != 0)
+					if (!inst.level.sectors[s1]->tags.empty())
 						have_tag = true;
 					if (inst.level.sectors[s1]->type != 0)
 						have_type = true;
 
 					if (s2 >= 0)
 					{
-						if (inst.level.sectors[s2]->tag != 0)
+						if (!inst.level.sectors[s2]->tags.empty())
 							have_tag = true;
 
 						if (inst.level.sectors[s2]->type != 0)
@@ -1634,13 +1634,13 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
 
         if(info.numtags)
             for (int m = 0 ; m < inst.level.numSectors(); m++)
-                if(inst.level.sectors[m]->tag > 0)
+                if(!inst.level.sectors[m]->tags.empty())
                     for(int i = 0; i < info.numtags; ++i)
-                        if (inst.level.sectors[m]->tag == info.tags[i])
-                        {
-                            DrawHighlight(ObjType::sectors, m);
+						if (inst.level.sectors[m]->tags.contains(info.tags[i]))
+						{
+							DrawHighlight(ObjType::sectors, m);
 							DrawConnection(info.type, info.objnum, ObjType::sectors, m);
-                        }
+						}
         if(info.numtids)
             for(int m = 0; m < inst.level.numThings(); m++)
                 if(inst.level.things[m]->tid > 0)
