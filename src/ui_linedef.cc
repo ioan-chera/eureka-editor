@@ -176,7 +176,6 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	tag->callback(tag_callback, this);
 	tag->when(FL_WHEN_RELEASE | FL_WHEN_ENTER_KEY);
 
-
 	length = new UI_DynIntInput(type->x() + W/2, Y, TAG_WIDTH, TYPE_INPUT_HEIGHT, "Length: ");
 	length->align(FL_ALIGN_LEFT);
 	length->callback(length_callback, this);
@@ -792,7 +791,7 @@ void UI_LineBox::udmfActivation_callback(Fl_Widget *w, void *data)
 static std::string toString(const std::set<int> &tags)
 {
 	if(tags.empty())
-		return "-1";
+		return "";
 	std::string result;
 	result.reserve(tags.size() * 5);
 	for(int tag : tags)
@@ -1097,14 +1096,17 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 			{
 				tag->type(FL_NORMAL_INPUT);
 				tag->label("IDs: ");
+				tag->size(3 * TAG_WIDTH / 2, tag->h());
 			}
 			else
 			{
 				tag->type(FL_INT_INPUT);
 				tag->label("ID: ");
+				tag->size(TAG_WIDTH, tag->h());
 			}
 
 			length->show();
+			length->Fl_Widget::position(argsBox->x() + argsBox->w() - length->w(), length->y());
 			argsBox->position(argsBox->x(), tag->y() + tag->h() + INPUT_SPACING);
 			flagsSection->position(flagsSection->x(), argsBox->y() + TYPE_INPUT_HEIGHT +
 								   SPACING_BEFORE_FLAGS);
@@ -1117,7 +1119,9 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 		tag->show();
 		tag->type(FL_INT_INPUT);
 		tag->label(TAG_LABEL);
+		tag->size(TAG_WIDTH, tag->h());
 		length->show();
+		length->Fl_Widget::position(type->x() + w() / 2 - 2 * PANEL_INSET, length->y());
 		flagsSection->position(flagsSection->x(), tag->y() + tag->h() + SPACING_BEFORE_FLAGS);
 
 		actkind->hide();
