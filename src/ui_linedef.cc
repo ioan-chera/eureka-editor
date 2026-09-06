@@ -615,8 +615,15 @@ void UI_LineBox::BrowsedItem(BrowserMode kind, int number, const char *name, int
 
 static std::set<int> parseMultiTag(const Instance &inst, const char *string)
 {
-	if(inst.loaded.levelFormat != MapFormat::udmf || !inst.conf.features.udmf_more_ids)
+	// For Doom format, the tag field is visible, and is actually the action sector tag argument.
+	// Preserve classic behavior where it's just atoi with zero default.
+	// Under Hexen format, this tag field is unavailable, as we use the args instead, and lineid
+	// isn't a separate property.
+	if(inst.loaded.levelFormat == MapFormat::doom)
 		return { atoi(string) };
+
+	// UDMF here
+
 	const char *pos = string;
 	char *endptr;
 	std::set<int> result;
@@ -626,9 +633,10 @@ static std::set<int> parseMultiTag(const Instance &inst, const char *string)
 		if(endptr > pos)
 		{
 			result.insert((int)value);
-			if(result.size() == 1 && (inst.loaded.levelFormat != MapFormat::udmf ||
-									  !inst.conf.features.udmf_more_ids))
+			if(result.size() == 1 && !inst.conf.features.udmf_more_ids)
 			{
+				if(*result.begin() == -1)
+					return {};
 				return result;
 			}
 			pos = endptr;
@@ -1084,7 +1092,17 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 
 			// Tag and length return in UDMF, tag being line-ID now
 			tag->show();
-			tag->label("ID: ");
+
+			if(config.features.udmf_more_ids)
+			{
+				tag->type(FL_NORMAL_INPUT);
+				tag->label("IDs: ");
+			}
+			else
+			{
+				tag->type(FL_INT_INPUT);
+				tag->label("ID: ");
+			}
 
 			length->show();
 			argsBox->position(argsBox->x(), tag->y() + tag->h() + INPUT_SPACING);
@@ -1097,6 +1115,7 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 	else
 	{
 		tag->show();
+		tag->type(FL_INT_INPUT);
 		tag->label(TAG_LABEL);
 		length->show();
 		flagsSection->position(flagsSection->x(), tag->y() + tag->h() + SPACING_BEFORE_FLAGS);

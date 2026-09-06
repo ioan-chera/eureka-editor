@@ -1690,7 +1690,7 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
 					else
 						lineids.insert(linfo.selflineid);
                     for(int i = 0; i < info.numlineids; ++i)
-                        if(lineids.contains(info.lineids[i]))
+                        if(info.lineids[i] > 0 && lineids.contains(info.lineids[i]))
 						{
 							DrawHighlight(ObjType::linedefs, m);
 							DrawConnection(info.type, info.objnum, ObjType::linedefs, m);

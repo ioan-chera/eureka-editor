@@ -3038,6 +3038,7 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 	// uses the current selection (caller must set it up)
 
 	bool changed = false;
+	std::optional<int> singleTagApplied;
 
 	{
 		EditOperation op(doc.basis);
@@ -3047,6 +3048,7 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 		{
 			if (inst.edit.mode == ObjType::linedefs)
 			{
+				int firstTag = tags.empty() ? -1 : *tags.begin();
 				if(inst.loaded.levelFormat == MapFormat::udmf)
 				{
 					if(inst.conf.features.udmf_more_ids)
@@ -3061,26 +3063,40 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 						else
 							op.changeLinedef(*it, &LineDef::lineids, tags);
 					}
-					else
-						op.changeLinedef(*it, &LineDef::lineids, std::set<int>{ *tags.begin() });
+					else	// no way to "add", so the add option is ignored here
+					{
+						op.changeLinedef(*it, &LineDef::lineids, std::set<int>{ firstTag });
+						singleTagApplied = firstTag;
+					}
 				}
 				else
-					op.changeLinedef(*it, &LineDef::arg1, *tags.begin());
+				{
+					op.changeLinedef(*it, &LineDef::arg1, firstTag);
+					singleTagApplied = firstTag;
+				}
 				changed = true;
 			}
 			else if (inst.edit.mode == ObjType::sectors)
 			{
-				op.changeSector(*it, Sector::F_TAG, *tags.begin());
+				int firstTag = tags.empty() ? 0 : *tags.begin();
+				op.changeSector(*it, Sector::F_TAG, firstTag);
 				changed = true;
+				singleTagApplied = firstTag;
 			}
 		}
 	}
 	if(changed)
 	{
 		if(inst.loaded.levelFormat == MapFormat::udmf && inst.edit.mode == ObjType::linedefs)
-			inst.lineIDsInMemory = tags;
+		{
+			inst.lineIDsInMemory = singleTagApplied.has_value() ?
+					std::set<int>{ *singleTagApplied } : tags;
+		}
 		else
-			inst.tagInMemory = *tags.begin();
+		{
+			int firstTag = tags.empty() ? 0 : *tags.begin();
+			inst.tagInMemory = firstTag;
+		}
 	}
 }
 
@@ -3120,16 +3136,18 @@ void Instance::CMD_ApplyTag()
 
 	std::set<int> new_tags;
 	if(do_last)
-		new_tags = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ? lineIDsInMemory : std::set<int>{ tagInMemory };
-	else
 	{
-		int new_tag = findFreeTag(*this, edit.mode);
-
-		if (new_tag <= 0)
+		new_tags = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ? lineIDsInMemory : std::set<int>{ tagInMemory };
+		if (new_tags.empty() || (new_tags.size() == 1 && *new_tags.begin() <= 0))
 		{
 			Beep("No last tag");
 			return;
 		}
+	}
+	else
+	{
+		int new_tag = findFreeTag(*this, edit.mode);
+
 		if (new_tag > 32767 && loaded.levelFormat != MapFormat::udmf)
 		{
 			Beep("Out of tag numbers");
@@ -4759,7 +4777,7 @@ void Debug_CheckUnusedStuff(Document &doc)
 int findFreeTag(const Instance &inst, ObjType type)
 {
 	std::unordered_set<int> tags;
-	int freetag = 0;
+	int freetag = 1;
 
 	const auto &doc = inst.level;
 
@@ -4777,30 +4795,38 @@ int findFreeTag(const Instance &inst, ObjType type)
 			addtag(doc.linedefs[i]->arg1);
 			continue;
 		}
-
-		switch(type)
+		SpecialTagInfo tagInfo{};
+		if(type == ObjType::linedefs && inst.loaded.levelFormat == MapFormat::udmf)
 		{
-			case ObjType::linedefs:
-				for(int tag : doc.linedefs[i]->lineids)
-					addtag(tag);
-				break;
-			case ObjType::sectors:
+			if(doc.linedefs[i]->lineids.empty())
+				addtag(-1);
+			for(int tag : doc.linedefs[i]->lineids)
+				addtag(tag);
+			if(!getSpecialTagInfo(ObjType::linedefs, i, doc.linedefs[i]->type,
+								  doc.linedefs[i].get(), inst.conf, tagInfo))
 			{
-				SpecialTagInfo tagInfo{};
-				if(!getSpecialTagInfo(ObjType::linedefs, i, doc.linedefs[i]->type, doc.linedefs[i].get(), inst.conf, tagInfo))
-				{
-					continue;
-				}
-				for(int i = 0; i < tagInfo.numtags; ++i)
-					addtag(tagInfo.tags[i]);
-				break;
+				continue;
 			}
-			default:
-				break;
+			for(int j = 0; j < tagInfo.numlineids; ++j)
+				addtag(tagInfo.lineids[j]);
+			continue;
 		}
+		// Sector mode, or linedef mode AND Hexen format: use the arg sector tags
+
+		if(!getSpecialTagInfo(ObjType::linedefs, i, doc.linedefs[i]->type, doc.linedefs[i].get(),
+							  inst.conf, tagInfo))
+		{
+			continue;
+		}
+		for(int j = 0; j < tagInfo.numtags; ++j)
+			addtag(tagInfo.tags[j]);
 	}
-	for(int i = 0; i < doc.numSectors(); ++i)
-		addtag(doc.sectors[i]->tag);
+	// Tags are only for sectors when working outside UDMF
+	if(type == ObjType::sectors || inst.loaded.levelFormat != MapFormat::udmf)
+	{
+		for(int i = 0; i < doc.numSectors(); ++i)
+			addtag(doc.sectors[i]->tag);
+	}
 
 	while(tags.count(freetag) || (type == ObjType::sectors &&
 								  inst.conf.features.tag_666 != Tag666Rules::disabled &&

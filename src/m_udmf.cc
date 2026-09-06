@@ -534,7 +534,10 @@ static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &confi
 		LD->arg5 = value.DecodeInt();
 
 	else if (field.Match("id"))
+	{
 		LD->lineids.insert(value.DecodeInt());
+		hasId = true;
+	}
 	else if (field.Match("moreids") && config.features.udmf_more_ids)
 	{
 		SString moreids = value.DecodeString();
@@ -949,7 +952,7 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 					lump->Printf("id = %d;\n", tag);
 				first = false;
 			}
-			else
+			else if(inst.conf.features.udmf_more_ids)
 			{
 				if(!moreIDsString.empty())
 					moreIDsString.push_back(' ');

@@ -30,8 +30,6 @@
 #include "DocumentModule.h"
 #include "ui_window.h"
 
-class TagSet;
-
 // the CHECK_xxx functions return the following values:
 enum class CheckResult
 {

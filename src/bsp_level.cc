@@ -1849,13 +1849,12 @@ void LevelData::LoadLevel()
 
 		if(format == MapFormat::udmf)
 		{
-			if(!L->lineids.empty() && *L->lineids.begin() <= PRECMAX && *L->lineids.end() >= PRECMIN)
-				for(int lineid : L->lineids)
-					if(lineid >= PRECMIN && lineid <= PRECMAX)
-					{
-						L->flags |= MLF_IS_PRECIOUS;
-						break;
-					}
+			for(int lineid : L->lineids)
+				if(lineid >= PRECMIN && lineid < PRECMAX)
+				{
+					L->flags |= MLF_IS_PRECIOUS;
+					break;
+				}
 		}
 		else
 		{
