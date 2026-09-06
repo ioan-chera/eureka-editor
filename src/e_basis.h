@@ -86,6 +86,7 @@ using Field = std::variant<
 	std::set<int> LineDef::*,
 	int Sector::*,
 	StringID Sector::*,
+	std::set<int> Sector::*,
 	int      Thing::*,
 	double   Thing::*,
 	double   Vertex::*,
@@ -414,13 +415,15 @@ public:
 		return basis.changeVertex(vert, field, value);
 	}
 
-	bool changeSector(int sec, int Sector::*field, int value)
+	template <typename T>
+	bool changeSector(int sec, T Sector::*field, const T &value)
 	{
 		return basis.changeSector(sec, field, value);
 	}
-	bool changeSector(int sec, StringID Sector::*field, StringID value)
+	template <typename T>
+	bool changeSector(int sec, T Sector::*field, T &&value)
 	{
-		return basis.changeSector(sec, field, value);
+		return basis.changeSector(sec, field, std::move(value));
 	}
 
 	bool changeSidedef(int side, SideDef::IntAddress field, int value)

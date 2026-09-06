@@ -692,6 +692,18 @@ void Basis::EditUnit::rawChange(Basis &basis)
 					break;
 			}
 		},
+		[&basis, this](std::set<int> Sector::*field) {
+			switch(objtype)
+			{
+				case ObjType::sectors:
+					std::swap(basis.doc.sectors[objnum].get()->*field, std::get<std::set<int>>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(sectorIntSet): bad objtype %u\n",
+							 (unsigned)objtype);
+					break;
+			}
+		},
 		[&basis, this](int Thing::*field) {
 			switch(objtype)
 			{
