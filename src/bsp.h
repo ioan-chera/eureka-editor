@@ -468,7 +468,7 @@ private:
 		void ProcessSectors(const Document &doc);
 		
 		uint8_t *rej_matrix = nullptr;
-		int   rej_total_size = 0;	// in bytes
+		size_t   rej_total_size = 0;	// in bytes
 		std::vector<int> rej_sector_groups;
 	};
 	

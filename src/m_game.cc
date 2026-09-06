@@ -649,7 +649,7 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 		if (nargs < 2)
 			pst->fail(bad_arg_count_fail, argv[0], 2);
 
-		ParseColorDef(config, pst->argv + 1, nargs);
+		ParseColorDef(config, pst->argv + 1, nargs - 1);
 	}
 	else if (y_stricmp(argv[0], "feature") == 0)
 	{

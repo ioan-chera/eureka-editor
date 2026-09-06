@@ -4,8 +4,9 @@
 //
 //  Eureka DOOM Editor
 //
+//  Copyright (C) 2026      Ioan Chera
 //  Copyright (C) 2001-2020 Andrew Apted
-//  Copyright (C) 1997-2003 AndrŽ Majorel et al
+//  Copyright (C) 1997-2003 André Majorel et al
 //
 //  This program is free software; you can redistribute it and/or
 //  modify it under the terms of the GNU General Public License
@@ -20,7 +21,7 @@
 //------------------------------------------------------------------------
 //
 //  Based on Yadex which incorporated code from DEU 5.21 that was put
-//  in the public domain in 1994 by Rapha‘l Quinet and Brendon Wyber.
+//  in the public domain in 1994 by Raphaël Quinet and Brendon Wyber.
 //
 //------------------------------------------------------------------------
 
@@ -55,7 +56,8 @@ struct post_t
 #define P_SENTINEL  0xFF
 
 
-static void DrawColumn(const Palette &pal, const ConfigData &config,Img_c& img, const post_t *column, int x, int y)
+static void DrawColumn(const Palette &pal, const ConfigData &config, Img_c& img,
+					   const post_t *column, int x, int y, const byte *begin, const byte *end)
 {
 	SYS_ASSERT(column);
 
@@ -68,10 +70,12 @@ static void DrawColumn(const Palette &pal, const ConfigData &config,Img_c& img, 
 
 	while (column->topdelta != P_SENTINEL)
 	{
+		if((const byte *)column + 3 >= end)
+			return;
 		int top = y + (int) column->topdelta;
 		int count = column->length;
 
-		byte *src = (byte *) column + 3;
+		const byte *src = (const byte *) column + 3;
 
 		img_pixel_t *dest = img.wbuf() + x;
 
@@ -92,6 +96,11 @@ static void DrawColumn(const Palette &pal, const ConfigData &config,Img_c& img, 
 		// copy the pixels, remapping any TRANS_PIXEL values
 		for (; count > 0; count--, top++)
 		{
+			if(src < begin || src >= end)
+			{
+				++src;
+				continue;
+			}
 			byte pix = *src++;
 
 			if (pix == TRANS_PIXEL)
@@ -101,6 +110,8 @@ static void DrawColumn(const Palette &pal, const ConfigData &config,Img_c& img, 
 		}
 
 		column = (const post_t *) ((const byte *) column + column->length + 4);
+		if((const byte *)column >= end)
+			return;
 	}
 }
 
@@ -301,7 +312,7 @@ bool LoadPicture(const Palette &pal, const ConfigData &config, Img_c& dest,     
 	{
 		int offset = LE_S32(pat->columnofs[x]);
 
-		if (offset < 0 || offset >= lump.Length())
+		if (offset < 0 || offset + 3 >= lump.Length())
 		{
 			gLog.printf("WARNING: bad image offset 0x%08x in patch [%s]\n",
 			          offset, pic_name.c_str());
@@ -310,7 +321,8 @@ bool LoadPicture(const Palette &pal, const ConfigData &config, Img_c& dest,     
 
 		const post_t *column = (const post_t *) ((const byte *)pat + offset);
 
-		DrawColumn(pal, config, dest, column, pic_x_offset + x, pic_y_offset);
+		DrawColumn(pal, config, dest, column, pic_x_offset + x, pic_y_offset,
+				   raw_data.data(), raw_data.data() + lump.Length());
 	}
 
 	return true;
@@ -390,7 +402,7 @@ ImageFormat W_DetectImageFormat(const Lump_c &lump)
 
 	if (width  > 0 && width  <= 2048 && abs(ofs_x) <= 2048 &&
 		height > 0 && height <=  512 && abs(ofs_y) <=  512 &&
-		length > width * 4 /* columnofs */)
+		length >= 8 + width * 4 /* columnofs */)
 	{
 		return ImageFormat::doom; /* Doom patch */
 	}

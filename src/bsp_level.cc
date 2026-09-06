@@ -544,7 +544,7 @@ void LevelData::PutBlockmap()
 //
 void LevelData::Reject::Init(const Document &doc)
 {
-	rej_total_size = (doc.numSectors() * doc.numSectors() + 7) / 8;
+	rej_total_size = ((size_t)(unsigned)doc.numSectors() * (size_t)(unsigned)doc.numSectors() + 7) / 8;
 
 	rej_matrix = new uint8_t[rej_total_size];
 	memset(rej_matrix, 0, rej_total_size);

@@ -678,7 +678,11 @@ std::vector<SpriteLumpRef> Wad_file::findFirstSpriteLump(const SString &stem) co
 		if(stem.length() < 4 && name.substr(0, 4) != foundName.substr(0, 4))
 			continue;
 		if(name[4] == letter)
+		{
+			if(name[5] == '0')
+				return {{lump, false}};
 			result[name[5] - '1'] = {lump, false};
+		}
 		if(name.length() == 8 && name[6] == letter)
 		{
 			if(name[7] == '0')
@@ -719,7 +723,8 @@ bool Wad_file::ReadDirectory(FILE *fp, int total_size)
 		return false;
 	}
 
-	directory.reserve(dir_count);
+	if(dir_count < 100000)	// avoid size attacks with exaggerated dir_count numbers
+		directory.reserve(dir_count);
 
 	for (int _ = 0 ; _ < dir_count ; _++)
 	{
@@ -760,24 +765,28 @@ bool Wad_file::ReadDirectory(FILE *fp, int total_size)
 				{
 					gLog.printf("%s: ftell failed with error %d\n", __func__,
 								errno);
+					delete lump;
 					return false;
 				}
 				if(fseek(fp, l_start, SEEK_SET) < 0)
 				{
 					gLog.printf("%s: fseek failed with error %d\n", __func__,
 								errno);
+					delete lump;
 					return false;
 				}
 				if((int)lump->writeData(fp, l_length) < l_length)
 				{
 					gLog.printf("%s: failed reading %d bytes for lump '%s'\n",
 								__func__, l_length, lump->name.c_str());
+					delete lump;
 					return false;
 				}
 				if(fseek(fp, curpos, SEEK_SET) < 0)
 				{
 					gLog.printf("%s: fseek back failed with error %d\n",
 								__func__, errno);
+					delete lump;
 					return false;
 				}
 			}

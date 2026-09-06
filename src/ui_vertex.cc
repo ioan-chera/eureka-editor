@@ -369,7 +369,7 @@ void UI_VertexBox::UpdateField()
 			mFixUp.setInputValue(ceil_h, "");
 			clear_ceiling->deactivate();
 		}
-		if(inst.level.vertmod.hasTriangleSectors(obj))
+		if(inst.loaded.levelFormat == MapFormat::udmf && inst.level.vertmod.hasTriangleSectors(obj))
 		{
 			slopeControls->activate();
 		}

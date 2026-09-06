@@ -4,6 +4,7 @@
 //
 //  Eureka DOOM Editor
 //
+//  Copyright (C) 2026      Ioan Chera
 //  Copyright (C) 2001-2013 Andrew Apted
 //  Copyright (C) 1997-2003 André Majorel et al
 //
@@ -34,6 +35,7 @@
 #define __Eureka_Doom_Editor__OSXCalls__
 
 #include <filesystem>
+#include <functional>
 namespace fs = std::filesystem;
 
 class SString;
@@ -52,6 +54,11 @@ void OSX_SetWindowRepresentedFile(void *window, const char *filename, const char
 
 // Marks the NSWindow as edited or not, showing the unsaved indicator on macOS.
 void OSX_SetWindowDocumentEdited(void *window, bool edited);
+
+void OSX_RunMacBundle(const fs::path &appPath, const SString &testingCommandLine,
+					  const std::vector<SString> &args,
+					  std::function<void(const SString &description,
+											const SString &failureReason)> errorCallback);
 
 #endif /* defined(__Eureka_Doom_Editor__OSXCalls__) */
 
