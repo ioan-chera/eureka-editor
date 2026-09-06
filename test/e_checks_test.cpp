@@ -46,8 +46,8 @@ TEST(EChecks, FindFreeTag)
 	inst.loaded.levelFormat = MapFormat::doom;
 
 	// Check with empty level
-	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 0);
-	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 0);
+	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 1);
+	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 1);
 
 	// Check with level having nothing tagged
 	std::vector<LineDef> lines;
@@ -96,8 +96,8 @@ TEST(EChecks, FindFreeTag)
 	// Remove all
 	sectors.clear();
 	assignSectors();
-	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 0);
-	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 0);
+	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 1);
+	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 1);
 
 	// Add them back and tag one line 1
 	lines.push_back(LineDef());
@@ -117,11 +117,11 @@ TEST(EChecks, FindFreeTag)
 	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 2);
 	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 2);
 
-	// Tag all of them 1: result should be 0 by now
+	// Tag all of them 1: result should be 2 by now
 	inst.level.linedefs[0]->arg1 = inst.level.linedefs[2]->arg1 = 1;
 	inst.level.sectors[0]->tag = inst.level.sectors[1]->tag = 1;
-	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 0);
-	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 0);
+	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 2);
+	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 2);
 
 	// Restore their tags but tag one by a bigger amount
 	inst.level.linedefs[0]->arg1 = inst.level.linedefs[2]->arg1 = 0;
