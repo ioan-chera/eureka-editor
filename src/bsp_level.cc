@@ -656,7 +656,7 @@ void LevelData::Reject_WriteLump() const
 {
 	Lump_c &lump = CreateLevelLump("REJECT");
 
-	lump.Write(rej.rej_matrix, rej.rej_total_size);
+	lump.Write(rej.rej_matrix, (int)rej.rej_total_size);
 }
 
 

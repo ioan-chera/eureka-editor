@@ -443,18 +443,6 @@ static void GrabWadNamesArgs(const Instance& inst, std::vector<SString> &args)
 	}
 }
 
-static SString buildArgString(const std::vector<SString>& args, bool backslash)
-{
-	SString result;
-	for (const SString& arg : args)
-	{
-		if (!result.empty())
-			result += " ";
-		result += arg.spaceEscape(backslash);
-	}
-	return result;
-}
-
 static void logArgs(const SString& args)
 {
 	gLog.printf("Testing map using the following command:\n");
@@ -466,6 +454,20 @@ static void showTestMapError(Instance *inst, const SString &message)
 	if(inst)
 		inst->Status_Set("Failed testing map");
 	DLG_ShowError(false, "Could not start map for testing: %s", message.c_str());
+}
+
+#ifdef _WIN32
+
+static SString buildArgString(const std::vector<SString>& args, bool backslash)
+{
+	SString result;
+	for (const SString& arg : args)
+	{
+		if (!result.empty())
+			result += " ";
+		result += arg.spaceEscape(backslash);
+	}
+	return result;
 }
 
 static void setStatusForFireAndForgetLaunching(const Instance &inst)
@@ -482,13 +484,12 @@ static SString makeSanitized(const SString &commandLine)
 	{
 		if(!result.empty())
 			result.push_back(' ');
-		
+
 		result += arg.spaceEscape();
 	}
 	return result;
 }
 
-#ifdef _WIN32
 // On Windows the process is started as if user ran it individually
 static void testMapOnWindows(const Instance &inst, const fs::path& portPath)
 {

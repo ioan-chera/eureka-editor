@@ -1,6 +1,7 @@
 //------------------------------------------------------------------------
 //
-//  AJ-BSP  Copyright (C) 2000-2019  Andrew Apted, et al
+//  AJ-BSP  Copyright (C) 2026       Ioan Chera
+//          Copyright (C) 2000-2019  Andrew Apted, et al
 //          Copyright (C) 1994-1998  Colin Reed
 //          Copyright (C) 1997-1998  Lee Killough
 //
@@ -211,8 +212,8 @@ struct seg_t
 	// link for list
 	struct seg_t *next;
 
-	vertex_t *start;   // from this vertex...
-	vertex_t *end;     // ... to this vertex
+	const vertex_t *start;   // from this vertex...
+	const vertex_t *end;     // ... to this vertex
 
 	// linedef that this seg goes along, or -1 if miniseg
 	int linedef;
@@ -238,7 +239,7 @@ struct seg_t
 
 	// the quad-tree node that contains this seg, or NULL if the seg
 	// is now in a subsector.
-	quadtree_c *quad;
+	const quadtree_c *quad;
 
 	// precomputed data for faster calculations
 	double psx, psy;
@@ -359,24 +360,23 @@ public:
 	// coordinates on map for this block, from lower-left corner to
 	// upper-right corner.  Fully inclusive, i.e (x,y) is inside this
 	// block when x1 < x < x2 and y1 < y < y2.
-	int x1, y1;
-	int x2, y2;
+	const int x1, y1;
+	const int x2, y2;
 
 	// sub-trees.  NULL for leaf nodes.
 	// [0] has the lower coordinates, and [1] has the higher coordinates.
 	// Division of a square always occurs horizontally (e.g. 512x512 -> 256x512).
-	quadtree_c *subs[2];
+	std::unique_ptr<quadtree_c> subs[2];
 
 	// count of real/mini segs contained in this node AND ALL CHILDREN.
-	int real_num;
-	int mini_num;
+	int real_num = 0;
+	int mini_num = 0;
 
 	// list of segs contained in this node itself.
-	seg_t *list;
+	seg_t *list = nullptr;
 
 public:
 	quadtree_c(int _x1, int _y1, int _x2, int _y2);
-	~quadtree_c();
 
 	void AddSeg(seg_t *seg);
 	void AddList(seg_t *list);
@@ -428,8 +428,8 @@ public:
 	// wall-tip info (thus this routine should only be used _after_ node
 	// building).
 	//
-	vertex_t *NewVertexDegenerate(vertex_t *start, vertex_t *end);
-	
+	vertex_t *NewVertexDegenerate(const vertex_t *start, const vertex_t *end);
+
 	// MAIN STUFF
 	build_result_e BuildLevel(nodebuildinfo_t *info, int lev_idx);
 	
@@ -569,7 +569,7 @@ private:
 	//
 	build_result_e BuildNodes(seg_t *list, bbox_t *bounds /* output */,
 		node_t ** N, subsec_t ** S, int depth);
-	seg_t *CreateOneSeg(int line, vertex_t *start, vertex_t *end,
+	seg_t *CreateOneSeg(int line, const vertex_t *start, const vertex_t *end,
 						int sidedef, int what_side /* 0 or 1 */);
 	// scan all the linedef of the level and convert each sidedef into a
 	// seg (or seg pair).  Returns the list of segs.
@@ -602,18 +602,18 @@ private:
 	void DetectOverlappingVertices() const;
 	void DetectPolyobjSectors();
 	
-	int EvalPartitionWorker(quadtree_c *tree, seg_t *part,
+	bool EvalPartitionWorker(const quadtree_c *tree, const seg_t *part,
 								   int best_cost, eval_info_t *info);
-	int EvalPartition(quadtree_c *tree, seg_t *part, int best_cost);
-	seg_t *FindFastSeg(quadtree_c *tree);
-	bool PickNodeWorker(quadtree_c *part_list,
-						quadtree_c *tree, seg_t ** best, int *best_cost);
+	int EvalPartition(const quadtree_c *tree, seg_t *part, int best_cost);
+	seg_t *FindFastSeg(const quadtree_c *tree);
+	bool PickNodeWorker(const quadtree_c *part_list, const quadtree_c *tree, seg_t ** best,
+						int *best_cost);
 	// scan all the segs in the list, and choose the best seg to use as a
 	// partition line, returning it.  If no seg can be used, returns NULL.
 	// The 'depth' parameter is the current depth in the tree, used for
 	// computing the current progress.
 	//
-	seg_t *PickNode(quadtree_c *tree, int depth);
+	seg_t *PickNode(const quadtree_c *tree, int depth);
 	
 	/* ----- vertex routines ------------------------------- */
 	void VertexAddWallTip(vertex_t *vert, double dx, double dy,
@@ -691,7 +691,7 @@ void DetectOverlappingLines(const Document &doc);
 // vertex is open or closed.  If there exists a walltip at same
 // angle, it is closed, likewise if line is in void space.
 //
-bool VertexCheckOpen(vertex_t *vert, double dx, double dy);
+bool VertexCheckOpen(const vertex_t *vert, double dx, double dy);
 
 
 //------------------------------------------------------------------------
@@ -720,7 +720,7 @@ struct intersection_t
 	intersection_t *prev;
 
 	// vertex in question
-	vertex_t *vertex;
+	const vertex_t *vertex;
 
 	// how far along the partition line the vertex is.  Zero is at the
 	// partition seg's start point, positive values move in the same
@@ -742,7 +742,7 @@ struct intersection_t
 
 
 // compute the boundary of the list of segs
-void FindLimits2(seg_t *list, bbox_t *bbox);
+void FindLimits2(const seg_t *list, bbox_t *bbox);
 
 // take the given seg 'cur', compare it with the partition line, and
 // determine it's fate: moving it into either the left or right lists

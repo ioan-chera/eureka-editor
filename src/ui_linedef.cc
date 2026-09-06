@@ -798,7 +798,7 @@ static std::string toString(const std::set<int> &tags)
 	for(int tag : tags)
 	{
 		if(!result.empty())
-			result.push_back(' ');
+			result.push_back(',');
 		result += std::to_string(tag);
 	}
 	return result;
