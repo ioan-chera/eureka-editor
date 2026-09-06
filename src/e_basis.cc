@@ -424,20 +424,22 @@ bool Basis::changeVertex(int vert, std::optional<double> Vertex::*field, std::op
 //
 // Change sector
 //
-bool Basis::changeSector(int sec, Sector::IntAddress field, int value)
+bool Basis::changeSector(int sec, int Sector::*field, int value)
 {
 	SYS_ASSERT(sec >= 0 && sec < doc.numSectors());
 
 	return change(ObjType::sectors, sec, field, value);
 }
-bool Basis::changeSector(int sec, Sector::StringIDAddress field, StringID value)
+bool Basis::changeSector(int sec, StringID Sector::*field, StringID value)
 {
 	SYS_ASSERT(sec >= 0 && sec < doc.numSectors());
 
-	inst.recent_flats.insert(BA_GetString(value));
+	if(field == &Sector::floor_tex || field == &Sector::ceil_tex)
+		inst.recent_flats.insert(BA_GetString(value));
 
-	return change(ObjType::sectors, sec, field, value.get());
+	return change(ObjType::sectors, sec, field, value);
 }
+
 
 //
 // Change sidedef
@@ -665,6 +667,30 @@ void Basis::EditUnit::rawChange(Basis &basis)
 				return; /* NOT REACHED */
 			}
 			std::swap(pos[field], std::get<int>(value));
+		},
+		[&basis, this](int Sector::*field) {
+			switch(objtype)
+			{
+				case ObjType::sectors:
+					std::swap(basis.doc.sectors[objnum].get()->*field, std::get<int>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(sectorInt): bad objtype %u\n",
+							 (unsigned)objtype);
+					break;
+			}
+		},
+		[&basis, this](StringID Sector::*field) {
+			switch(objtype)
+			{
+				case ObjType::sectors:
+					std::swap(basis.doc.sectors[objnum].get()->*field, std::get<StringID>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(sectorStringID): bad objtype %u\n",
+							 (unsigned)objtype);
+					break;
+			}
 		},
 		[&basis, this](int Thing::*field) {
 			switch(objtype)

@@ -81,10 +81,10 @@ void SectorModule::safeRaiseLower(EditOperation &op, int sec, int parts, int dz)
 	}
 
 	if (parts & PART_FLOOR)
-		op.changeSector(sec, Sector::F_FLOORH, f);
+		op.changeSector(sec, &Sector::floorh, f);
 
 	if (parts & PART_CEIL)
-		op.changeSector(sec, Sector::F_CEILH, c);
+		op.changeSector(sec, &Sector::ceilh, c);
 }
 
 
@@ -115,7 +115,7 @@ void Instance::CMD_SEC_Floor()
 
 			int new_h = clamp(-32767, S->floorh + diff, S->ceilh);
 
-			op.changeSector(*it, Sector::F_FLOORH, new_h);
+			op.changeSector(*it, &Sector::floorh, new_h);
 		}
 	}
 
@@ -151,7 +151,7 @@ void Instance::CMD_SEC_Ceil()
 
 			int new_h = clamp(S->floorh, S->ceilh + diff, 32767);
 
-			op.changeSector(*it, Sector::F_CEILH, new_h);
+			op.changeSector(*it, &Sector::ceilh, new_h);
 		}
 	}
 
@@ -198,7 +198,7 @@ void SectorModule::sectorsAdjustLight(int delta) const
 
 			int new_lt = light_add_delta(S->light, delta);
 
-			op.changeSector(*it, Sector::F_LIGHT, new_lt);
+			op.changeSector(*it, &Sector::light, new_lt);
 		}
 	}
 }
@@ -248,8 +248,8 @@ void Instance::CMD_SEC_SwapFlats()
 			StringID floor_tex = S->floor_tex;
 			StringID  ceil_tex = S->ceil_tex;
 
-			op.changeSector(*it, Sector::F_FLOOR_TEX, ceil_tex);
-			op.changeSector(*it, Sector::F_CEIL_TEX, floor_tex);
+			op.changeSector(*it, &Sector::floor_tex, ceil_tex);
+			op.changeSector(*it, &Sector::ceil_tex, floor_tex);
 		}
 	}
 
@@ -329,14 +329,14 @@ void Instance::commandSectorMerge()
 		{
 			const auto ref = level.sectors[first];
 
-			op.changeSector(new_sec, Sector::F_FLOORH,    ref->floorh);
-			op.changeSector(new_sec, Sector::F_FLOOR_TEX, ref->floor_tex);
-			op.changeSector(new_sec, Sector::F_CEILH,     ref->ceilh);
-			op.changeSector(new_sec, Sector::F_CEIL_TEX,  ref->ceil_tex);
+			op.changeSector(new_sec, &Sector::floorh,    ref->floorh);
+			op.changeSector(new_sec, &Sector::floor_tex, ref->floor_tex);
+			op.changeSector(new_sec, &Sector::ceilh,     ref->ceilh);
+			op.changeSector(new_sec, &Sector::ceil_tex,  ref->ceil_tex);
 
-			op.changeSector(new_sec, Sector::F_LIGHT, ref->light);
-			op.changeSector(new_sec, Sector::F_TYPE,  ref->type);
-			op.changeSector(new_sec, Sector::F_TAG,   ref->tag);
+			op.changeSector(new_sec, &Sector::light, ref->light);
+			op.changeSector(new_sec, &Sector::type,  ref->type);
+			op.changeSector(new_sec, &Sector::tag,   ref->tag);
 		}
 
 		for (sel_iter_c it(*edit.Selected) ; !it.done() ; it.next())

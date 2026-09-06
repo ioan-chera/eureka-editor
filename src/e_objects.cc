@@ -858,8 +858,8 @@ void ObjectsModule::doMoveObjects(EditOperation &op, const selection_c &list,
 			{
 				const auto &S = doc.sectors[*it];
 
-				op.changeSector(*it, Sector::F_FLOORH, S->floorh + (int)delta.z);
-				op.changeSector(*it, Sector::F_CEILH,  S->ceilh  + (int)delta.z);
+				op.changeSector(*it, &Sector::floorh, S->floorh + (int)delta.z);
+				op.changeSector(*it, &Sector::ceilh,  S->ceilh  + (int)delta.z);
 			}
 
 			/* FALL-THROUGH !! */
@@ -1062,14 +1062,14 @@ void ObjectsModule::transferSectorProperties(EditOperation &op, int src_sec, int
 {
 	const auto sector = doc.sectors[src_sec];
 
-	op.changeSector(dest_sec, Sector::F_FLOORH,    sector->floorh);
-	op.changeSector(dest_sec, Sector::F_FLOOR_TEX, sector->floor_tex);
-	op.changeSector(dest_sec, Sector::F_CEILH,     sector->ceilh);
-	op.changeSector(dest_sec, Sector::F_CEIL_TEX,  sector->ceil_tex);
+	op.changeSector(dest_sec, &Sector::floorh,    sector->floorh);
+	op.changeSector(dest_sec, &Sector::floor_tex, sector->floor_tex);
+	op.changeSector(dest_sec, &Sector::ceilh,     sector->ceilh);
+	op.changeSector(dest_sec, &Sector::ceil_tex,  sector->ceil_tex);
 
-	op.changeSector(dest_sec, Sector::F_LIGHT,  sector->light);
-	op.changeSector(dest_sec, Sector::F_TYPE,   sector->type);
-	op.changeSector(dest_sec, Sector::F_TAG,    sector->tag);
+	op.changeSector(dest_sec, &Sector::light,  sector->light);
+	op.changeSector(dest_sec, &Sector::type,   sector->type);
+	op.changeSector(dest_sec, &Sector::tag,    sector->tag);
 }
 
 
@@ -2042,8 +2042,8 @@ void ObjectsModule::doScaleSectorHeights(EditOperation &op, const selection_c &l
 		int new_f = mid_z + iround((S->floorh - mid_z) * scale_z);
 		int new_c = mid_z + iround((S-> ceilh - mid_z) * scale_z);
 
-		op.changeSector(*it, Sector::F_FLOORH, new_f);
-		op.changeSector(*it, Sector::F_CEILH,  new_c);
+		op.changeSector(*it, &Sector::floorh, new_f);
+		op.changeSector(*it, &Sector::ceilh,  new_c);
 	}
 }
 

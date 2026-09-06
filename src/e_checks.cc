@@ -843,7 +843,7 @@ static void Sectors_ClearUnknown(Instance &inst)
 	op.setMessage("cleared unknown sector types");
 
 	for (sel_iter_c it(sel) ; !it.done() ; it.next())
-		op.changeSector(*it, Sector::F_TYPE, 0);
+		op.changeSector(*it, &Sector::type, 0);
 }
 
 
@@ -908,7 +908,7 @@ static void Sectors_FixBadCeil(Document &doc)
 	{
 		if (doc.sectors[i]->ceilh < doc.sectors[i]->floorh)
 		{
-			op.changeSector(i, Sector::F_CEILH, doc.sectors[i]->floorh);
+			op.changeSector(i, &Sector::ceilh, doc.sectors[i]->floorh);
 		}
 	}
 }
@@ -3079,7 +3079,7 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 			else if (inst.edit.mode == ObjType::sectors)
 			{
 				int firstTag = tags.empty() ? 0 : *tags.begin();
-				op.changeSector(*it, Sector::F_TAG, firstTag);
+				op.changeSector(*it, &Sector::tag, firstTag);
 				changed = true;
 				singleTagApplied = firstTag;
 			}
@@ -4194,10 +4194,10 @@ static void Textures_FixUnknownFlat(Instance &inst)
 		const auto S = inst.level.sectors[s];
 
 		if (! inst.wad.images.W_FlatIsKnown(inst.conf, S->FloorTex()))
-			op.changeSector(s, Sector::F_FLOOR_TEX, new_floor);
+			op.changeSector(s, &Sector::floor_tex, new_floor);
 
 		if (!inst.wad.images.W_FlatIsKnown(inst.conf, S->CeilTex()))
-			op.changeSector(s, Sector::F_CEIL_TEX, new_ceil);
+			op.changeSector(s, &Sector::ceil_tex, new_ceil);
 	}
 }
 

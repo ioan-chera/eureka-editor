@@ -1817,14 +1817,14 @@ void UI_FindAndReplace::Replace_Sector(EditOperation &op, int idx, StringID new_
 
 	if (!filter_toggle->value() || o_floors->value())
 		if (Pattern_Match(sector->FloorTex(), pattern))
-			op.changeSector(idx, Sector::F_FLOOR_TEX, new_tex);
+			op.changeSector(idx, &Sector::floor_tex, new_tex);
 
 	SString ceil_tex = sector->CeilTex();
 
 	if (!filter_toggle->value() || (!inst.is_sky(ceil_tex) && o_ceilings->value())
 								|| (inst.is_sky(ceil_tex) && o_skies->value()) )
 		if (Pattern_Match(ceil_tex, pattern))
-			op.changeSector(idx, Sector::F_CEIL_TEX, new_tex);
+			op.changeSector(idx, &Sector::ceil_tex, new_tex);
 }
 
 
@@ -1843,7 +1843,7 @@ void UI_FindAndReplace::Replace_SectorType(EditOperation &op, int idx)
 	int old_type = inst.level.sectors[idx]->type;
 	int new_type = atoi(rep_value->value());
 
-	op.changeSector(idx, Sector::F_TYPE, (old_type & ~mask) | (new_type & mask));
+	op.changeSector(idx, &Sector::type, (old_type & ~mask) | (new_type & mask));
 }
 
 //--- editor settings ---

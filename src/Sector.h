@@ -33,21 +33,6 @@ struct Sector
 	int type = 0;
 	int tag = 0;
 
-	enum IntAddress
-	{
-		F_FLOORH,
-		F_CEILH,
-		F_LIGHT = 4,
-		F_TYPE,
-		F_TAG,
-	};
-
-	enum StringIDAddress
-	{
-		F_FLOOR_TEX = 2,
-		F_CEIL_TEX = 3,
-	};
-
 	SString FloorTex() const noexcept;
 	SString CeilTex() const noexcept;
 

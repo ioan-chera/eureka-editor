@@ -84,12 +84,14 @@ using Field = std::variant<
 	int      LineDef::*,
 	unsigned LineDef::*,
 	std::set<int> LineDef::*,
+	int Sector::*,
+	StringID Sector::*,
 	int      Thing::*,
 	double   Thing::*,
 	double   Vertex::*,
 	std::optional<double> Vertex::*
 >;
-using Value = std::variant<int, unsigned, double, std::optional<double>, std::set<int>>;
+using Value = std::variant<int, StringID, unsigned, double, std::optional<double>, std::set<int>>;
 
 // E_BASIS
 
@@ -332,8 +334,8 @@ private:
 	bool changeThing(int thing, double Thing::*field, double value);
 	bool changeVertex(int vert, double Vertex::*field, double value);
 	bool changeVertex(int vert, std::optional<double> Vertex::*field, std::optional<double> value);
-	bool changeSector(int sec, Sector::IntAddress field, int value);
-	bool changeSector(int sec, Sector::StringIDAddress field, StringID value);
+	bool changeSector(int sec, int Sector::*field, int value);
+	bool changeSector(int sec, StringID Sector::*field, StringID value);
 	bool changeSidedef(int side, SideDef::IntAddress field, int value);
 	bool changeSidedef(int side, SideDef::StringIDAddress field, StringID value);
 	bool changeLinedef(int line, int LineDef::*field, int value);
@@ -412,11 +414,11 @@ public:
 		return basis.changeVertex(vert, field, value);
 	}
 
-	bool changeSector(int sec, Sector::IntAddress field, int value)
+	bool changeSector(int sec, int Sector::*field, int value)
 	{
 		return basis.changeSector(sec, field, value);
 	}
-	bool changeSector(int sec, Sector::StringIDAddress field, StringID value)
+	bool changeSector(int sec, StringID Sector::*field, StringID value)
 	{
 		return basis.changeSector(sec, field, value);
 	}
