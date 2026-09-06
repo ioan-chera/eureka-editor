@@ -517,7 +517,7 @@ public:	// will be private when we encapsulate everything
 	std::optional<UI_NodeDialog> nodeialog;
 	nodebuildinfo_t *nb_info = nullptr;
 	
-	int tagInMemory = 0;
+	std::set<int> tagsInMemory;
 	std::set<int> lineIDsInMemory;
 
 	WadData wad;

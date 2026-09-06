@@ -3109,9 +3109,8 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 		}
 		else
 		{
-			int firstTag = tags.empty() ? 0 : *tags.begin();
-			// TODO: tags in memory
-			inst.tagInMemory = firstTag;
+			inst.tagsInMemory = singleTagApplied.has_value() ?
+					std::set<int>{ *singleTagApplied } : tags;
 		}
 	}
 }
@@ -3153,7 +3152,8 @@ void Instance::CMD_ApplyTag()
 	std::set<int> new_tags;
 	if(do_last)
 	{
-		new_tags = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ? lineIDsInMemory : std::set<int>{ tagInMemory };
+		new_tags = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ?
+				lineIDsInMemory : tagsInMemory;
 		if (new_tags.empty() || (new_tags.size() == 1 && *new_tags.begin() <= 0))
 		{
 			Beep("No last tag");
