@@ -237,7 +237,7 @@ void sector_info_cache_c::CheckBoom242(const LineDef &L, int ld_num)
 
 	for (int n = 0 ; n < inst.level.numSectors(); n++)
 	{
-		if (inst.level.sectors[n]->tag == tag)
+		if (inst.level.sectors[n]->tags.contains(tag))
 			infos[n].floors.heightsec = dummy_sec;
 	}
 }
@@ -283,7 +283,7 @@ void sector_info_cache_c::CheckExtraFloor(const LineDef *L, int ld_num)
 	// find all matching sectors
 	for (int n = 0 ; n < inst.level.numSectors(); n++)
 	{
-		if (inst.level.sectors[n]->tag == sec_tag)
+		if (inst.level.sectors[n]->tags.contains(sec_tag))
 			infos[n].floors.floors.push_back(EF);
 	}
 }
@@ -565,23 +565,23 @@ void sector_info_cache_c::PlaneCopy(const LineDef *L, int f1_tag, int c1_tag, in
 {
 	for (int n = 0 ; n < inst.level.numSectors(); n++)
 	{
-		if (f1_tag > 0 && inst.level.sectors[n]->tag == f1_tag && inst.level.getRight(*L))
+		if (f1_tag > 0 && inst.level.sectors[n]->tags.contains(f1_tag) && inst.level.getRight(*L))
 		{
 			infos[inst.level.getRight(*L)->sector].floors.f_plane.Copy(infos[n].floors.f_plane);
 			f1_tag = 0;
 		}
-		if (c1_tag > 0 && inst.level.sectors[n]->tag == c1_tag && inst.level.getRight(*L))
+		if (c1_tag > 0 && inst.level.sectors[n]->tags.contains(c1_tag) && inst.level.getRight(*L))
 		{
 			infos[inst.level.getRight(*L)->sector].floors.c_plane.Copy(infos[n].floors.c_plane);
 			c1_tag = 0;
 		}
 
-		if (f2_tag > 0 && inst.level.sectors[n]->tag == f2_tag && inst.level.getLeft(*L))
+		if (f2_tag > 0 && inst.level.sectors[n]->tags.contains(f2_tag) && inst.level.getLeft(*L))
 		{
 			infos[inst.level.getLeft(*L)->sector].floors.f_plane.Copy(infos[n].floors.f_plane);
 			f2_tag = 0;
 		}
-		if (c2_tag > 0 && inst.level.sectors[n]->tag == c2_tag && inst.level.getLeft(*L))
+		if (c2_tag > 0 && inst.level.sectors[n]->tags.contains(c2_tag) && inst.level.getLeft(*L))
 		{
 			infos[inst.level.getLeft(*L)->sector].floors.c_plane.Copy(infos[n].floors.c_plane);
 			c2_tag = 0;
@@ -622,7 +622,7 @@ void sector_info_cache_c::PlaneCopyFromThing(const Thing *T, int plane)
 
 	for (int n = 0 ; n < inst.level.numSectors(); n++)
 	{
-		if (inst.level.sectors[n]->tag == T->arg1)
+		if (inst.level.sectors[n]->tags.contains(T->arg1))
 		{
 			if (plane > 0)
 				infos[o.num].floors.c_plane.Copy(infos[n].floors.c_plane);

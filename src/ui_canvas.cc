@@ -1822,8 +1822,12 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
     }
 	else if (objtype == ObjType::sectors)
     {
-        highlightTaggingTriggers(inst.level.sectors[objnum]->tag, &SpecialTagInfo::tags,
-                                 &SpecialTagInfo::numtags, objtype, objnum);
+		const auto &sector = inst.level.sectors[objnum];
+		for(int tag : sector->tags)
+		{
+			highlightTaggingTriggers(tag, &SpecialTagInfo::tags, &SpecialTagInfo::numtags, objtype,
+									 objnum);
+		}
     }
 }
 

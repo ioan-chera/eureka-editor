@@ -225,7 +225,9 @@ void UI_ArgField::setAsTag(const Document &doc)
 {
 	std::set<int> tags;
 	for(const auto &sector : doc.sectors)
-		tags.insert(sector->tag);
+		for(int tag : sector->tags)
+			if(tag)
+				tags.insert(tag);
 	makeTagList(tags);
 }
 
