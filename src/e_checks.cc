@@ -3067,7 +3067,10 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 					}
 					else	// no way to "add", so the add option is ignored here
 					{
-						op.changeLinedef(*it, &LineDef::lineids, std::set<int>{ firstTag });
+						if(firstTag == -1)
+							op.changeLinedef(*it, &LineDef::lineids, std::set<int>{});
+						else
+							op.changeLinedef(*it, &LineDef::lineids, std::set<int>{ firstTag });
 						singleTagApplied = firstTag;
 					}
 				}

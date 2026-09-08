@@ -37,32 +37,6 @@
 //
 //==============================================================================
 
-class EChecksDraw : public ::testing::Test
-{
-protected:
-
-	EChecksDraw()
-	{
-		inst.main_win = new UI_MainWindow(inst);
-		inst.Editor_Init();
-	}
-	~EChecksDraw()
-	{
-		inst.level.clear();
-		delete inst.main_win;
-	}
-
-	void moveMouse(const v2double_t &pos);
-
-	Instance inst;
-};
-
-void EChecksDraw::moveMouse(const v2double_t &pos)
-{
-	inst.edit.map.xy = pos;
-	inst.UpdateHighlight();
-}
-
 //
 // Tests the findFreeTag function
 //
@@ -329,11 +303,44 @@ TEST(EChecks, TagsApplyNewValue)
 		}
 	ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 42 });
 }
-TEST_F(EChecksDraw, TagsApplyNewValueNoLineTagDoomHexen)
-{
-	inst.loaded.levelFormat = MapFormat::doom;
-	inst.edit.pointer_in_window = true;
 
+struct MapFormatConfigured
+{
+	MapFormat format;
+	bool moreIDs;
+};
+
+class EChecksTags : public ::testing::TestWithParam<MapFormatConfigured>
+{
+protected:
+
+	EChecksTags()
+	{
+		inst.main_win = new UI_MainWindow(inst);
+		inst.loaded.levelFormat = GetParam().format;
+		inst.conf.features.udmf_more_ids = GetParam().moreIDs;
+		inst.Editor_Init();
+		inst.edit.pointer_in_window = true;
+	}
+	~EChecksTags()
+	{
+		inst.level.clear();
+		delete inst.main_win;
+	}
+
+	void moveMouse(const v2double_t &pos);
+
+	Instance inst;
+};
+
+void EChecksTags::moveMouse(const v2double_t &pos)
+{
+	inst.edit.map.xy = pos;
+	inst.UpdateHighlight();
+}
+
+TEST_P(EChecksTags, TagsApplyNewValueOnLinedefByLevelFormat)
+{
 	inst.EXEC_Param[0] = "v";
 	inst.CMD_EditMode();
 
@@ -360,24 +367,58 @@ TEST_F(EChecksDraw, TagsApplyNewValueNoLineTagDoomHexen)
 	ASSERT_GE(index, 0);
 	ASSERT_LT(index, inst.level.numLinedefs());
 
+	const bool classic = inst.loaded.levelFormat != MapFormat::udmf;
+	const bool single = !inst.conf.features.udmf_more_ids;
+	const auto &L = inst.level.linedefs[index];
+
 	inst.level.checks.tagsApplyNewValue({ 2 }, false);
-	ASSERT_EQ(inst.level.linedefs[index]->arg1, 2);
+	if(classic)
+		ASSERT_EQ(L->arg1, 2);
+	else
+		ASSERT_EQ(L->lineids, std::set<int>{ 2 });
 
 	inst.level.checks.tagsApplyNewValue({}, false);
-	ASSERT_EQ(inst.level.linedefs[index]->arg1, 0);
+	if(classic)
+		ASSERT_EQ(L->arg1, 0);
+	else
+		ASSERT_EQ(L->lineids, std::set<int>{});
 
 	inst.level.checks.tagsApplyNewValue({ 1 }, true);
-	ASSERT_EQ(inst.level.linedefs[index]->arg1, 1);
+	if(classic)
+		ASSERT_EQ(L->arg1, 1);
+	else
+		ASSERT_EQ(L->lineids, std::set<int>{ 1 });
 
 	inst.level.checks.tagsApplyNewValue({ 3 }, true);
-	ASSERT_EQ(inst.level.linedefs[index]->arg1, 3);
+	if(classic)
+		ASSERT_EQ(L->arg1, 3);
+	else if(single)
+		ASSERT_EQ(L->lineids, std::set<int>{ 3 });
+	else
+		ASSERT_EQ(L->lineids, (std::set<int>{ 1, 3 }));
 
 	inst.level.checks.tagsApplyNewValue({ 4, 5 }, false);
-	ASSERT_EQ(inst.level.linedefs[index]->arg1, 4);
+	if(classic)
+		ASSERT_EQ(L->arg1, 4);
+	else if(single)
+		ASSERT_EQ(L->lineids, std::set<int>{ 4 });
+	else
+		ASSERT_EQ(L->lineids, (std::set<int>{ 4, 5 }));
 
 	inst.level.checks.tagsApplyNewValue({ 6, 7 }, true);
-	ASSERT_EQ(inst.level.linedefs[index]->arg1, 6);
+	if(classic)
+		ASSERT_EQ(L->arg1, 6);
+	else if(single)
+		ASSERT_EQ(L->lineids, std::set<int>{ 6 });
+	else
+		ASSERT_EQ(L->lineids, (std::set<int>{ 4, 5, 6, 7 }));
 }
+
+INSTANTIATE_TEST_SUITE_P(TagsApplyValues, EChecksTags,
+		testing::Values(MapFormatConfigured{ MapFormat::doom, false },
+						MapFormatConfigured{ MapFormat::hexen, false },
+						MapFormatConfigured{ MapFormat::udmf, false },
+						MapFormatConfigured{ MapFormat::udmf, true }));
 
 static Fl_Window *findThingWindow()
 {
