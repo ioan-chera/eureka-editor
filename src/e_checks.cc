@@ -3060,10 +3060,17 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 							std::set<int> newset = doc.linedefs[*it]->lineids;
 							
 							newset.insert(tags.begin(), tags.end());
+							if(newset.size() == 1 && *newset.begin() == -1)
+								newset.clear();
 							op.changeLinedef(*it, &LineDef::lineids, std::move(newset));
 						}
 						else
-							op.changeLinedef(*it, &LineDef::lineids, tags);
+						{
+							if(tags.size() == 1 && *tags.begin() == -1)
+								op.changeLinedef(*it, &LineDef::lineids, std::set<int>{});
+							else
+								op.changeLinedef(*it, &LineDef::lineids, tags);
+						}
 					}
 					else	// no way to "add", so the add option is ignored here
 					{
@@ -3076,6 +3083,8 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 				}
 				else
 				{
+					if(inst.loaded.levelFormat == MapFormat::hexen && firstTag < 0)
+						firstTag = 0;
 					op.changeLinedef(*it, &LineDef::arg1, firstTag);
 					singleTagApplied = firstTag;
 				}

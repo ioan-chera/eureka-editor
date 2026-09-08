@@ -412,6 +412,32 @@ TEST_P(EChecksTags, TagsApplyNewValueOnLinedefByLevelFormat)
 		ASSERT_EQ(L->lineids, std::set<int>{ 6 });
 	else
 		ASSERT_EQ(L->lineids, (std::set<int>{ 4, 5, 6, 7 }));
+
+	inst.level.checks.tagsApplyNewValue({}, true);
+	if(classic)
+		ASSERT_EQ(L->arg1, 0);
+	else if(single)
+		ASSERT_EQ(L->lineids, std::set<int>{});
+	else
+		ASSERT_EQ(L->lineids, (std::set<int>{ 4, 5, 6, 7 }));
+
+	inst.level.checks.tagsApplyNewValue({ -1 }, true);
+	if(inst.loaded.levelFormat == MapFormat::doom)
+		ASSERT_EQ(L->arg1, -1);
+	else if(inst.loaded.levelFormat == MapFormat::hexen)
+		ASSERT_EQ(L->arg1, 0);
+	else if(single)
+		ASSERT_EQ(L->lineids, std::set<int>{});
+	else
+		ASSERT_EQ(L->lineids, (std::set<int>{ -1, 4, 5, 6, 7 }));
+
+	inst.level.checks.tagsApplyNewValue({ -1 }, false);
+	if(inst.loaded.levelFormat == MapFormat::udmf && !single)
+		ASSERT_EQ(L->lineids, (std::set<int>{}));
+
+	inst.level.checks.tagsApplyNewValue({ -1 }, true);
+	if(inst.loaded.levelFormat == MapFormat::udmf && !single)
+		ASSERT_EQ(L->lineids, (std::set<int>{}));
 }
 
 INSTANTIATE_TEST_SUITE_P(TagsApplyValues, EChecksTags,
