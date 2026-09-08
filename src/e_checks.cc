@@ -3083,8 +3083,8 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 				}
 				else
 				{
-					if(inst.loaded.levelFormat == MapFormat::hexen && firstTag < 0)
-						firstTag = 0;
+					if(inst.loaded.levelFormat == MapFormat::hexen)
+						firstTag = clamp(0, firstTag, 255);
 					op.changeLinedef(*it, &LineDef::arg1, firstTag);
 					singleTagApplied = firstTag;
 				}
@@ -3117,13 +3117,15 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 	{
 		if(inst.loaded.levelFormat == MapFormat::udmf && inst.edit.mode == ObjType::linedefs)
 		{
-			inst.lineIDsInMemory = singleTagApplied.has_value() ?
-					std::set<int>{ *singleTagApplied } : tags;
+			inst.lineIDsInMemory = singleTagApplied.has_value() ? *singleTagApplied == -1 ?
+			std::set<int>{} : std::set<int>{ *singleTagApplied } : tags == std::set<int>{ -1 } &&
+			!add ? std::set<int>{} : tags;
 		}
 		else
 		{
-			inst.tagsInMemory = singleTagApplied.has_value() ?
-					std::set<int>{ *singleTagApplied } : tags;
+			inst.tagsInMemory = singleTagApplied.has_value() ? *singleTagApplied == 0 ?
+			std::set<int>{} : std::set<int>{ *singleTagApplied } : tags == std::set<int>{ 0 } &&
+			!add ? std::set<int>{} : tags;
 		}
 	}
 }

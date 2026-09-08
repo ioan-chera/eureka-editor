@@ -373,71 +373,183 @@ TEST_P(EChecksTags, TagsApplyNewValueOnLinedefByLevelFormat)
 
 	inst.level.checks.tagsApplyNewValue({ 2 }, false);
 	if(classic)
+	{
 		ASSERT_EQ(L->arg1, 2);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 2 });
+	}
 	else
+	{
 		ASSERT_EQ(L->lineids, std::set<int>{ 2 });
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 2 });
+	}
 
 	inst.level.checks.tagsApplyNewValue({}, false);
 	if(classic)
+	{
 		ASSERT_EQ(L->arg1, 0);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{});
+	}
 	else
+	{
 		ASSERT_EQ(L->lineids, std::set<int>{});
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{});
+	}
 
 	inst.level.checks.tagsApplyNewValue({ 1 }, true);
 	if(classic)
+	{
 		ASSERT_EQ(L->arg1, 1);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 1 });
+	}
 	else
+	{
 		ASSERT_EQ(L->lineids, std::set<int>{ 1 });
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 1 });
+	}
 
 	inst.level.checks.tagsApplyNewValue({ 3 }, true);
 	if(classic)
+	{
 		ASSERT_EQ(L->arg1, 3);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 3 });
+	}
 	else if(single)
+	{
 		ASSERT_EQ(L->lineids, std::set<int>{ 3 });
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 3 });
+	}
 	else
+	{
 		ASSERT_EQ(L->lineids, (std::set<int>{ 1, 3 }));
+		ASSERT_EQ(inst.lineIDsInMemory, (std::set<int>{ 3 }));
+	}
 
 	inst.level.checks.tagsApplyNewValue({ 4, 5 }, false);
 	if(classic)
+	{
 		ASSERT_EQ(L->arg1, 4);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 4 });
+	}
 	else if(single)
+	{
 		ASSERT_EQ(L->lineids, std::set<int>{ 4 });
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 4 });
+	}
 	else
+	{
 		ASSERT_EQ(L->lineids, (std::set<int>{ 4, 5 }));
+		ASSERT_EQ(inst.lineIDsInMemory, (std::set<int>{ 4, 5 }));
+	}
 
 	inst.level.checks.tagsApplyNewValue({ 6, 7 }, true);
 	if(classic)
+	{
 		ASSERT_EQ(L->arg1, 6);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 6 });
+	}
 	else if(single)
+	{
 		ASSERT_EQ(L->lineids, std::set<int>{ 6 });
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 6 });
+	}
 	else
+	{
 		ASSERT_EQ(L->lineids, (std::set<int>{ 4, 5, 6, 7 }));
+		ASSERT_EQ(inst.lineIDsInMemory, (std::set<int>{ 6, 7 }));
+	}
 
 	inst.level.checks.tagsApplyNewValue({}, true);
 	if(classic)
+	{
 		ASSERT_EQ(L->arg1, 0);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{});
+	}
 	else if(single)
+	{
 		ASSERT_EQ(L->lineids, std::set<int>{});
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{});
+	}
 	else
+	{
 		ASSERT_EQ(L->lineids, (std::set<int>{ 4, 5, 6, 7 }));
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{});
+	}
 
 	inst.level.checks.tagsApplyNewValue({ -1 }, true);
 	if(inst.loaded.levelFormat == MapFormat::doom)
+	{
 		ASSERT_EQ(L->arg1, -1);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ -1 });
+	}
 	else if(inst.loaded.levelFormat == MapFormat::hexen)
+	{
 		ASSERT_EQ(L->arg1, 0);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{});
+	}
 	else if(single)
+	{
 		ASSERT_EQ(L->lineids, std::set<int>{});
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{});
+	}
 	else
+	{
 		ASSERT_EQ(L->lineids, (std::set<int>{ -1, 4, 5, 6, 7 }));
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ -1 });
+	}
 
 	inst.level.checks.tagsApplyNewValue({ -1 }, false);
 	if(inst.loaded.levelFormat == MapFormat::udmf && !single)
+	{
 		ASSERT_EQ(L->lineids, (std::set<int>{}));
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{});
+	}
 
 	inst.level.checks.tagsApplyNewValue({ -1 }, true);
 	if(inst.loaded.levelFormat == MapFormat::udmf && !single)
+	{
 		ASSERT_EQ(L->lineids, (std::set<int>{}));
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ -1 });
+	}
+
+	inst.level.checks.tagsApplyNewValue({ -1, 1 }, false);
+	if(inst.loaded.levelFormat == MapFormat::doom)
+	{
+		ASSERT_EQ(L->arg1, -1);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ -1 });
+	}
+	else if(inst.loaded.levelFormat == MapFormat::hexen)
+	{
+		ASSERT_EQ(L->arg1, 0);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{});
+	}
+	else if(single)
+	{
+		ASSERT_EQ(L->lineids, std::set<int>{});
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{});
+	}
+	else
+	{
+		ASSERT_EQ(L->lineids, (std::set<int>{ -1, 1 }));
+		ASSERT_EQ(inst.lineIDsInMemory, (std::set<int>{ -1, 1 }));
+	}
+
+	// "Precious" marker for AJBSP and other node builders
+	inst.level.checks.tagsApplyNewValue({ 999 }, false);
+	if(inst.loaded.levelFormat == MapFormat::doom)
+	{
+		ASSERT_EQ(L->arg1, 999);
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 999 });
+	}
+	else if(inst.loaded.levelFormat == MapFormat::hexen)
+	{
+		ASSERT_EQ(L->arg1, 255);	// capped by format
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 255 });
+	}
+	else
+	{
+		ASSERT_EQ(L->lineids, std::set<int>{ 999 });
+		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 999 });
+	}
 }
 
 INSTANTIATE_TEST_SUITE_P(TagsApplyValues, EChecksTags,
