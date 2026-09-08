@@ -113,25 +113,26 @@ TEST(EChecks, FindFreeTag)
 	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 2);
 
 	// Also tag one sector 1
-	inst.level.sectors[2]->tag = 1;
+	inst.level.sectors[2]->tags = std::set<int>{ 1 };
 	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 2);
 	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 2);
 
 	// Tag all of them 1: result should be 2 by now
 	inst.level.linedefs[0]->arg1 = inst.level.linedefs[2]->arg1 = 1;
-	inst.level.sectors[0]->tag = inst.level.sectors[1]->tag = 1;
+	inst.level.sectors[0]->tags = inst.level.sectors[1]->tags = std::set<int>{ 1 };
 	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 2);
 	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 2);
 
 	// Restore their tags but tag one by a bigger amount
 	inst.level.linedefs[0]->arg1 = inst.level.linedefs[2]->arg1 = 0;
 	inst.level.linedefs[2]->arg1 = 4;
-	inst.level.sectors[0]->tag = inst.level.sectors[1]->tag = 0;
+	inst.level.sectors[0]->tags.clear();
+	inst.level.sectors[1]->tags.clear();
 	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 2);
 	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 2);
 
 	// Tag one sector by the remaining gap
-	inst.level.sectors[1]->tag = 2;
+	inst.level.sectors[1]->tags = std::set<int>{ 2 };
 	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 3);
 	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 3);
 
@@ -161,7 +162,7 @@ TEST(EChecks, FindFreeTag)
 	for(int i = 0; i < 666; ++i)
 	{
 		lines[i].arg1 = i;
-		inst.level.sectors[i]->tag = i;
+		inst.level.sectors[i]->tags = std::set<int>{ i };
 	}
 	inst.conf.features.tag_666 = Tag666Rules::doom;	// enable it
 	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 666);
@@ -183,7 +184,7 @@ TEST(EChecks, FindFreeTag)
 	inst.conf.features.tag_666 = Tag666Rules::disabled;	// essentially the same
 	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 667);
 	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 667);
-	inst.level.sectors[667]->tag = 667;
+	inst.level.sectors[667]->tags = std::set<int>{ 667 };
 	inst.conf.features.tag_666 = Tag666Rules::doom;	// enable it
 	ASSERT_EQ(findFreeTag(inst, ObjType::linedefs), 668);
 	ASSERT_EQ(findFreeTag(inst, ObjType::sectors), 668);
@@ -230,8 +231,8 @@ TEST(EChecks, TagsApplyNewValue)
 	for(const auto &line : inst.level.linedefs)
 		ASSERT_EQ(line->arg1, 0);
 	for(const auto &sector : inst.level.sectors)
-		ASSERT_EQ(sector->tag, 0);
-	ASSERT_EQ(inst.tagInMemory, 0);	// didn't change
+		ASSERT_TRUE(sector->tags.empty());
+	ASSERT_TRUE(inst.tagsInMemory.empty());	// didn't change
 
 	// Select a couple of lines
 	inst.edit.Selected->set(1);
@@ -243,8 +244,8 @@ TEST(EChecks, TagsApplyNewValue)
 		else
 			ASSERT_EQ(line->arg1, 0);
 	for(const auto &sector : inst.level.sectors)
-		ASSERT_EQ(sector->tag, 0);
-	ASSERT_EQ(inst.tagInMemory, 1);	// changed
+		ASSERT_TRUE(sector->tags.empty());
+	ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 1 });	// changed
 
 	// Now select a couple of sectors
 	inst.edit.mode = ObjType::sectors;
@@ -259,10 +260,10 @@ TEST(EChecks, TagsApplyNewValue)
 			ASSERT_EQ(line->arg1, 0);
 	for(const auto &sector : inst.level.sectors)
 		if(sector.get() == inst.level.sectors[2].get() || sector.get() == inst.level.sectors[4].get())
-			ASSERT_EQ(sector->tag, 2);
+			ASSERT_EQ(sector->tags, std::set<int>{ 2 });
 		else
-			ASSERT_EQ(sector->tag, 0);
-	ASSERT_EQ(inst.tagInMemory, 2);	// changed
+			ASSERT_TRUE(sector->tags.empty());
+	ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 2 });	// changed
 
 	inst.edit.Selected->clear(4);
 	inst.level.checks.tagsApplyNewValue({ 1 }, false);
@@ -273,13 +274,13 @@ TEST(EChecks, TagsApplyNewValue)
 			ASSERT_EQ(line->arg1, 0);
 	for(const auto &sector : inst.level.sectors)
 		if(sector.get() == inst.level.sectors[2].get())
-			ASSERT_EQ(sector->tag, 1);
+			ASSERT_EQ(sector->tags, std::set<int>{ 1 });
 		else if(sector == inst.level.sectors[4])
-			ASSERT_EQ(sector->tag, 2);
+			ASSERT_EQ(sector->tags, std::set<int>{ 2 });
 		else
-			ASSERT_EQ(sector->tag, 0);
+			ASSERT_TRUE(sector->tags.empty());
 
-	ASSERT_EQ(inst.tagInMemory, 1);	// changed again
+	ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 1 });	// changed again
 
 	// Now work under UDMF
 	inst.loaded.levelFormat = MapFormat::udmf;
