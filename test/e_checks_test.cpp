@@ -37,6 +37,32 @@
 //
 //==============================================================================
 
+class EChecksDraw : public ::testing::Test
+{
+protected:
+
+	EChecksDraw()
+	{
+		inst.main_win = new UI_MainWindow(inst);
+		inst.Editor_Init();
+	}
+	~EChecksDraw()
+	{
+		inst.level.clear();
+		delete inst.main_win;
+	}
+
+	void moveMouse(const v2double_t &pos);
+
+	Instance inst;
+};
+
+void EChecksDraw::moveMouse(const v2double_t &pos)
+{
+	inst.edit.map.xy = pos;
+	inst.UpdateHighlight();
+}
+
 //
 // Tests the findFreeTag function
 //
@@ -302,6 +328,55 @@ TEST(EChecks, TagsApplyNewValue)
 			ASSERT_EQ(line->arg1, 0);
 		}
 	ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 42 });
+}
+TEST_F(EChecksDraw, TagsApplyNewValueNoLineTagDoomHexen)
+{
+	inst.loaded.levelFormat = MapFormat::doom;
+	inst.edit.pointer_in_window = true;
+
+	inst.EXEC_Param[0] = "v";
+	inst.CMD_EditMode();
+
+	moveMouse({ 0, 0 });
+	inst.CMD_ObjectInsert();
+	moveMouse({ 100, 0 });
+	inst.CMD_ObjectInsert();
+	moveMouse({ 100, -100 });
+	inst.CMD_ObjectInsert();
+	moveMouse({ 0, 0 });
+	inst.CMD_ObjectInsert();
+
+	ASSERT_EQ(inst.level.linedefs.size(), 3);
+
+	inst.EXEC_Param[0] = "l";
+	inst.CMD_EditMode();
+	inst.CMD_UnselectAll();
+
+	moveMouse({ 50, 0 });
+	inst.CMD_Select();
+
+	ASSERT_EQ(inst.edit.Selected->count_obj(), 1);
+	int index = inst.edit.Selected->find_first();
+	ASSERT_GE(index, 0);
+	ASSERT_LT(index, inst.level.numLinedefs());
+
+	inst.level.checks.tagsApplyNewValue({ 2 }, false);
+	ASSERT_EQ(inst.level.linedefs[index]->arg1, 2);
+
+	inst.level.checks.tagsApplyNewValue({}, false);
+	ASSERT_EQ(inst.level.linedefs[index]->arg1, 0);
+
+	inst.level.checks.tagsApplyNewValue({ 1 }, true);
+	ASSERT_EQ(inst.level.linedefs[index]->arg1, 1);
+
+	inst.level.checks.tagsApplyNewValue({ 3 }, true);
+	ASSERT_EQ(inst.level.linedefs[index]->arg1, 3);
+
+	inst.level.checks.tagsApplyNewValue({ 4, 5 }, false);
+	ASSERT_EQ(inst.level.linedefs[index]->arg1, 4);
+
+	inst.level.checks.tagsApplyNewValue({ 6, 7 }, true);
+	ASSERT_EQ(inst.level.linedefs[index]->arg1, 6);
 }
 
 static Fl_Window *findThingWindow()

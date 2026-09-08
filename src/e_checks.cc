@@ -3049,7 +3049,8 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 		{
 			if (inst.edit.mode == ObjType::linedefs)
 			{
-				int firstTag = tags.empty() ? -1 : *tags.begin();
+				int firstTag = tags.empty() ? inst.loaded.levelFormat == MapFormat::udmf ? -1 : 0 :
+						*tags.begin();
 				if(inst.loaded.levelFormat == MapFormat::udmf)
 				{
 					if(inst.conf.features.udmf_more_ids)
