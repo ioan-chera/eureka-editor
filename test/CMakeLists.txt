@@ -94,6 +94,7 @@ add_executable(
     StringTableTest.cpp
     sys_debug_test.cpp
     ThingTest.cpp
+    ui_panelinput_test.cpp
     VertexTest.cpp
     w_dehacked_test.cpp
     w_loadpic_test.cpp
