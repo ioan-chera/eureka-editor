@@ -339,7 +339,7 @@ void EChecksTags::moveMouse(const v2double_t &pos)
 	inst.UpdateHighlight();
 }
 
-TEST_P(EChecksTags, TagsApplyNewValueOnLinedefByLevelFormat)
+TEST_P(EChecksTags, TagsApplyNewValueByLevelFormat)
 {
 	inst.EXEC_Param[0] = "v";
 	inst.CMD_EditMode();
@@ -549,6 +549,108 @@ TEST_P(EChecksTags, TagsApplyNewValueOnLinedefByLevelFormat)
 	{
 		ASSERT_EQ(L->lineids, std::set<int>{ 999 });
 		ASSERT_EQ(inst.lineIDsInMemory, std::set<int>{ 999 });
+	}
+
+	// Now sector
+	inst.EXEC_Param[0] = "s";
+	inst.CMD_EditMode();
+	inst.CMD_UnselectAll();
+
+	moveMouse({ 25, -25 });
+	inst.CMD_Select();
+
+	ASSERT_EQ(inst.level.numSectors(), 1);
+
+	const auto &S = inst.level.sectors[0];
+	inst.level.checks.tagsApplyNewValue({ 0 }, false);
+	ASSERT_EQ(S->tags, std::set<int>{});
+	ASSERT_EQ(inst.tagsInMemory, std::set<int>{});
+
+	inst.level.checks.tagsApplyNewValue({ 0 }, true);
+	ASSERT_EQ(S->tags, std::set<int>{});
+	if(single)
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{});
+	else
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{ 0 });
+
+	inst.level.checks.tagsApplyNewValue({ 0, 1 }, false);
+	if(single)
+	{
+		ASSERT_EQ(S->tags, std::set<int>{});
+		ASSERT_EQ(inst.tagsInMemory, std::set<int>{});
+	}
+	else
+	{
+		ASSERT_EQ(S->tags, (std::set<int>{ 0, 1 }));
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ 0, 1 }));
+	}
+
+	inst.level.checks.tagsApplyNewValue({ 1, 3, 4 }, true);
+	if(single)
+	{
+		ASSERT_EQ(S->tags, std::set<int>{ 1 });
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ 1 }));
+	}
+	else
+	{
+		ASSERT_EQ(S->tags, (std::set<int>{ 0, 1, 3, 4 }));
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ 1, 3, 4 }));
+	}
+
+	inst.level.checks.tagsApplyNewValue({ -2, 0, 7, 10 }, false);
+	if(single)
+	{
+		ASSERT_EQ(S->tags, std::set<int>{ -2 });
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ -2 }));
+	}
+	else
+	{
+		ASSERT_EQ(S->tags, (std::set<int>{ -2, 0, 7, 10 }));
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ -2, 0, 7, 10 }));
+	}
+
+	inst.level.checks.tagsApplyNewValue({}, true);
+	if(single)
+	{
+		ASSERT_EQ(S->tags, std::set<int>{});
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{}));
+	}
+	else
+	{
+		ASSERT_EQ(S->tags, (std::set<int>{ -2, 0, 7, 10 }));
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{}));
+	}
+
+	inst.level.checks.tagsApplyNewValue({ 7 }, true);
+	if(single)
+	{
+		ASSERT_EQ(S->tags, std::set<int>{ 7 });
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ 7 }));
+	}
+	else
+	{
+		ASSERT_EQ(S->tags, (std::set<int>{ -2, 0, 7, 10 }));
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ 7 }));
+	}
+
+	inst.level.checks.tagsApplyNewValue({}, false);
+	ASSERT_EQ(S->tags, std::set<int>{});
+	ASSERT_EQ(inst.tagsInMemory, (std::set<int>{}));
+
+	inst.level.checks.tagsApplyNewValue({ 1 }, false);
+	ASSERT_EQ(S->tags, std::set<int>{ 1 });
+	ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ 1 }));
+
+	inst.level.checks.tagsApplyNewValue({ 0 }, true);
+	if(single)
+	{
+		ASSERT_EQ(S->tags, std::set<int>{});
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{}));
+	}
+	else
+	{
+		ASSERT_EQ(S->tags, (std::set<int>{ 0, 1 }));
+		ASSERT_EQ(inst.tagsInMemory, (std::set<int>{ 0 }));
 	}
 }
 

@@ -3099,14 +3099,24 @@ void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 					{
 						std::set<int> newset = doc.sectors[*it]->tags;
 						newset.insert(tags.begin(), tags.end());
+						if(newset.size() == 1 && *newset.begin() == 0)
+							newset.clear();
 						op.changeSector(*it, &Sector::tags, std::move(newset));
 					}
 					else
-						op.changeSector(*it, &Sector::tags, tags);
+					{
+						if(tags.size() == 1 && *tags.begin() == 0)
+							op.changeSector(*it, &Sector::tags, std::set<int>{});
+						else
+							op.changeSector(*it, &Sector::tags, tags);
+					}
 				}
 				else
 				{
-					op.changeSector(*it, &Sector::tags, std::set<int>{ firstTag });
+					if(firstTag)
+						op.changeSector(*it, &Sector::tags, std::set<int>{ firstTag });
+					else
+						op.changeSector(*it, &Sector::tags, std::set<int>{});
 					singleTagApplied = firstTag;
 				}
 				changed = true;
