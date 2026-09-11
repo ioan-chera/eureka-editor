@@ -494,6 +494,19 @@ void readConfiguration(std::unordered_map<SString, SString> &parse_vars,
 						  folder, prettyname);
 }
 
+int udmf_line_fromString(const char *string)
+{
+#define CHECK(a) if(!y_stricmp(string, #a)) return udmf_line_ ## a;
+	CHECK(anycross);
+	CHECK(checkswitchrange);
+	CHECK(firstsideonly);
+	CHECK(monsteractivate);
+	CHECK(playeruseback);
+	CHECK(walking);
+	return 0;
+#undef CHECK
+}
+
 #define MAX_INCLUDE_LEVEL  10
 
 //
@@ -918,7 +931,16 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 		if(!foundExisting)
 			config.line_flags.push_back(flag);
 	}
+	else if(y_stricmp(argv[0], "udmfline") == 0)
+	{
+		if(nargs < 1)
+			pst->fail(bad_arg_count_fail, argv[0], 2);
 
+		int n = udmf_line_fromString(argv[1]);
+		if(!n)
+			pst->fail("invalid UDMF line feature \"%s\"", argv[1]);
+		config.udmf_line_fields |= n;
+	}
 	else if(y_stricmp(argv[0], "gensector") == 0)
 	{
 		if(nargs < 2)

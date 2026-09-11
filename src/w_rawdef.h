@@ -463,6 +463,13 @@ enum udmf_lineflag_e
 	MLF_UDMF_jumpover      = 0x00000800,
 	MLF_UDMF_blockfloaters = 0x00001000,
 	MLF_UDMF_transparent   = 0x00002000,
+	// Port stuff
+	MLF_UDMF_anycross         = 0x00004000,
+	MLF_UDMF_checkswitchrange = 0x00008000,
+	MLF_UDMF_firstsideonly    = 0x00010000,
+	MLF_UDMF_monsteractivate  = 0x00020000,
+	MLF_UDMF_playeruseback    = 0x00040000,
+	MLF_UDMF_walking          = 0x00080000,
 };
 
 struct UDMFLineStringMapping

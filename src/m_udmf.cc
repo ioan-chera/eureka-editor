@@ -322,10 +322,14 @@ public:
 
 const UDMFLineStringMapping udmfLineStringMapping[] =
 {
+	UDMF_LINE_STRING_MAPPING(anycross),
 	UDMF_LINE_STRING_MAPPING(blockfloaters),
+	UDMF_LINE_STRING_MAPPING(checkswitchrange),
+	UDMF_LINE_STRING_MAPPING(firstsideonly),
 	UDMF_LINE_STRING_MAPPING(impact),
 	UDMF_LINE_STRING_MAPPING(jumpover),
 	UDMF_LINE_STRING_MAPPING(missilecross),
+	UDMF_LINE_STRING_MAPPING(monsteractivate),
 	UDMF_LINE_STRING_MAPPING(monstercross),
 	UDMF_LINE_STRING_MAPPING(monsterpush),
 	UDMF_LINE_STRING_MAPPING(monsteruse),
@@ -333,9 +337,11 @@ const UDMFLineStringMapping udmfLineStringMapping[] =
 	UDMF_LINE_STRING_MAPPING(playercross),
 	UDMF_LINE_STRING_MAPPING(playerpush),
 	UDMF_LINE_STRING_MAPPING(playeruse),
+	UDMF_LINE_STRING_MAPPING(playeruseback),
 	UDMF_LINE_STRING_MAPPING(repeatspecial),
 	UDMF_LINE_STRING_MAPPING(translucent),
 	UDMF_LINE_STRING_MAPPING(transparent),
+	UDMF_LINE_STRING_MAPPING(walking),
 	{}	// terminator!
 };
 

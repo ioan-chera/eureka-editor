@@ -95,20 +95,6 @@ public:
 UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *label) :
     MapItemBox(inst, X, Y, W, H, label)
 {
-	static const UDMFActivation kBaseUDMFActivations[] =
-	{
-		{ MLF_UDMF_playercross,   "Player crosses",  'W' },
-		{ MLF_UDMF_playeruse,     "Player uses",     'S' },
-		{ MLF_UDMF_monstercross,  "Monster crosses", 'M' },
-		{ MLF_UDMF_monsteruse,    "Monster uses",    'N' },
-		{ MLF_UDMF_impact,        "Impact",          'G' },
-		{ MLF_UDMF_playerpush,    "Player pushes",   'P' },
-		{ MLF_UDMF_monsterpush,   "Monster pushes",  'Q' },
-		{ MLF_UDMF_missilecross,  "Missile crosses", 'X' },
-		{ MLF_UDMF_repeatspecial, "Repeatable",      'R' },
-	};
-
-
 	box(FL_FLAT_BOX); // (FL_THIN_UP_BOX);
 
 	X += PANEL_INSET;
@@ -155,14 +141,6 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	actkind->hide();
 
 	udmfActivation = new Fl_Menu_Button(type->x(), Y, SPAC_WIDTH, TYPE_INPUT_HEIGHT);
-	udmfActivations.assign(kBaseUDMFActivations, kBaseUDMFActivations + lengthof(kBaseUDMFActivations));
-	udmfActivationItems.reserve(lengthof(kBaseUDMFActivations));
-	for(const UDMFActivation &activation : kBaseUDMFActivations)
-	{
-		udmfActivationItems.push_back({.text = activation.label, .flags = FL_MENU_TOGGLE});
-	}
-	udmfActivationItems.push_back({ 0 });
-	udmfActivation->menu(udmfActivationItems.data());
 	udmfActivation->callback(udmfActivation_callback, this);
 	udmfActivation->deactivate();
 	udmfActivation->labelsize(10);
@@ -1012,6 +990,19 @@ int UI_LineBox::SolidMask(const LineDef *L, Side side) const
 
 void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &config)
 {
+	static const UDMFActivation kBaseUDMFActivations[] =
+	{
+		{ MLF_UDMF_playercross,   "Player crosses",  'W' },
+		{ MLF_UDMF_playeruse,     "Player uses",     'S' },
+		{ MLF_UDMF_monstercross,  "Monster crosses", 'M' },
+		{ MLF_UDMF_monsteruse,    "Monster uses",    'N' },
+		{ MLF_UDMF_impact,        "Impact",          'G' },
+		{ MLF_UDMF_playerpush,    "Player pushes",   'P' },
+		{ MLF_UDMF_monsterpush,   "Monster pushes",  'Q' },
+		{ MLF_UDMF_missilecross,  "Missile crosses", 'X' },
+		{ MLF_UDMF_repeatspecial, "Repeatable",      'R' },
+	};
+
 	choose->label("Choose");
 
 	if (loaded.levelFormat != MapFormat::doom)
@@ -1036,6 +1027,29 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 		else	// UDMF
 		{
 			actkind->hide();
+			udmfActivation->clear();
+			udmfActivations.assign(kBaseUDMFActivations, kBaseUDMFActivations + lengthof(kBaseUDMFActivations));
+#define CHECK(a, text, c) if(config.udmf_line_fields & udmf_line_ ## a) \
+udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
+			CHECK(checkswitchrange, "Finite switch range", 'r');
+			CHECK(firstsideonly, "Front side only", 'f');
+			CHECK(playeruseback, "Usable from back", 'b');
+			CHECK(walking, "Only from ground", 'w');
+			CHECK(anycross, "Anything crosses", 'A');
+			CHECK(monsteractivate, "Monsters can activate", 'm');
+#undef CHECK
+			udmfActivationItems.reserve(lengthof(kBaseUDMFActivations));
+			for(const UDMFActivation &activation : udmfActivations)
+			{
+				udmfActivationItems.push_back({.text = activation.label, .flags = FL_MENU_TOGGLE});
+				if(activation.flag == MLF_UDMF_repeatspecial &&
+				   udmfActivations.size() > lengthof(kBaseUDMFActivations))
+				{
+					udmfActivationItems.back().flags |= FL_MENU_DIVIDER;
+				}
+			}
+			udmfActivationItems.push_back({ 0 });
+			udmfActivation->menu(udmfActivationItems.data());
 			udmfActivation->show();
 
 			// Tag and length return in UDMF, tag being line-ID now

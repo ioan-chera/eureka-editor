@@ -460,6 +460,18 @@ struct ArgType
 	std::vector<Entry> flags;
 };
 
+enum
+{
+	udmf_line_anycross = 1,
+	udmf_line_checkswitchrange = 2,
+	udmf_line_firstsideonly = 4,
+	udmf_line_monsteractivate = 8,
+	udmf_line_playeruseback = 0x10,
+	udmf_line_walking = 0x20,
+};
+
+int udmf_line_fromString(const char *string);
+
 //
 // Target for M_ParseDefinitionFile
 //
@@ -485,6 +497,7 @@ struct ConfigData
 	std::vector<lineflag_t> line_flags; // New: linedef UI flags
 	std::vector<gensector_t> gen_sectors; // generalized sector types
 	std::map<SString, ArgType> argument_types;
+	unsigned udmf_line_fields;
 
 	int num_gen_linetypes = 0;
 	generalized_linetype_t gen_linetypes[MAX_GEN_NUM_TYPES] = {}; // BOOM Generalized Lines
