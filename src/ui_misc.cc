@@ -501,14 +501,18 @@ int UI_DynIntInput::handle(int event)
 
 UISpan UI_GetFlexSpan(const Fl_Flex &flex, int start, int count)
 {
-	int subwidgets = flex.children();
-	int gap = flex.gap();
-	int origin = flex.horizontal() ? flex.x() : flex.y();
-	int fullsize = flex.horizontal() ? flex.w() : flex.h();
-	double elementsize = static_cast<double>(fullsize - gap * (subwidgets - 1)) / subwidgets;
+	const int subwidgets = flex.children();
+	const int gap = flex.gap();
+
+	if(!subwidgets)
+		return {};
+
 	return {
-		.start = iround(origin + start * (elementsize + gap)),
-		.width = iround(count * elementsize + (count - 1) * gap)
+		.start = iround(flex.x() + (double)flex.w() * start / subwidgets +
+						(start ? (double)gap / 2 : 0.0)),
+		.width = count == subwidgets ? flex.w() :
+				iround((double)flex.w() * count / subwidgets -
+					   (!start || start + count == subwidgets ? (double)gap / 2 : gap))
 	};
 }
 

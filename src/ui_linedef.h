@@ -49,6 +49,7 @@ private:
 	std::vector<Fl_Menu_Item>   udmfActivationItems;
 
 	Fl_Output    *desc;
+	Fl_Box *udmfActivationLabel;
 	Fl_Menu_Button *udmfActivation;
 	Fl_Choice    *actkind;
 

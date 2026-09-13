@@ -46,6 +46,7 @@
 #define MLF_ALL_AUTOMAP  \
 	MLF_Secret | MLF_Mapped | MLF_DontDraw | MLF_XDoom_Translucent
 
+#define DESC_LABEL "Desc: "
 #define TAG_LABEL "Tag: "
 
 enum
@@ -124,9 +125,6 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 
 	Y += type->h() + INPUT_SPACING;
 
-
-	new Fl_Box(FL_NO_BOX, X + DESC_INSET, Y, DESC_WIDTH, TYPE_INPUT_HEIGHT, "Desc: ");
-
 	desc = new Fl_Output(type->x(), Y, W - type->x(), TYPE_INPUT_HEIGHT);
 	desc->align(FL_ALIGN_LEFT);
 
@@ -138,8 +136,12 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 															  MLF_Activation | MLF_Repeatable));
 	actkind->textsize(12);
 	actkind->deactivate();
+	actkind->label(DESC_LABEL);
+	actkind->align(FL_ALIGN_LEFT);
 	actkind->hide();
 
+	udmfActivationLabel = new Fl_Box(X, Y, W, TYPE_INPUT_HEIGHT, DESC_LABEL);
+	udmfActivationLabel->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
 	udmfActivation = new Fl_Menu_Button(type->x(), Y, SPAC_WIDTH, TYPE_INPUT_HEIGHT);
 	udmfActivation->callback(udmfActivation_callback, this);
 	udmfActivation->deactivate();
@@ -169,6 +171,9 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	UISpan span = UI_GetFlexSpan(*argsBox, 1, 1);
 	actkind->resize(span.start, actkind->y(), span.width, actkind->h());
 	udmfActivation->resize(span.start, udmfActivation->y(), span.width, udmfActivation->h());
+	span = UI_GetFlexSpan(*argsBox, 0, 1);
+	udmfActivationLabel->resize(span.start, udmfActivationLabel->y(),
+								span.width, udmfActivationLabel->h());
 
 	Y += tag->h() + SPACING_BEFORE_FLAGS;
 
@@ -1010,15 +1015,17 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 
 	if (loaded.levelFormat != MapFormat::doom)
 	{
-		gen->hide();
-
+		UISpan span = UI_GetFlexSpan(*argsBox, 1, 1);
+		type->resize(span.start, type->y(), span.width, type->h());
+		span = UI_GetFlexSpan(*argsBox, 2, 2);
+		choose->resize(span.start, choose->y(), span.width, choose->h());
 		if(loaded.levelFormat == MapFormat::hexen)
 		{
 			tagLengthRow->hide();
+			udmfActivationLabel->hide();
 			udmfActivation->hide();
 			actkind->clear();
 			actkind->add(getActivationMenuString());
-
 			actkind->show();
 
 			// Do not use argsBox height as it also includes the text space
@@ -1050,6 +1057,7 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 				}
 			}
 			udmfActivationItems.push_back({ 0 });
+			udmfActivationLabel->show();
 			udmfActivation->menu(udmfActivationItems.data());
 			udmfActivation->show();
 
@@ -1058,45 +1066,56 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 
 			if(config.features.udmf_more_ids)
 			{
+				span = UI_GetFlexSpan(*argsBox, 1, 2);
 				tag->type(FL_NORMAL_INPUT);
 				tag->label("IDs: ");
-				tag->size(3 * TAG_WIDTH / 2, tag->h());
+				length->label("Length:");	// no more room for space!
 			}
 			else
 			{
+				span = UI_GetFlexSpan(*argsBox, 1, 1);
 				tag->type(FL_INT_INPUT);
 				tag->label("ID: ");
-				tag->size(TAG_WIDTH, tag->h());
+				length->label("Length: ");	// leave room for space
 			}
+			tag->resize(span.start, tag->y(), span.width, tag->h());
 
-			length->Fl_Widget::position(argsBox->x() + argsBox->w() - length->w(), length->y());
+			span = UI_GetFlexSpan(*argsBox, 4, 1);
+			length->resize(span.start, length->y(), span.width, length->h());
+
 			tagLengthRow->position(tagLengthRow->x(), argsBox->y() + argsBox->h());
 			flagsSection->position(flagsSection->x(),
 								   tagLengthRow->y() + tagLengthRow->h() + SPACING_BEFORE_FLAGS);
 		}
-		UISpan span = UI_GetFlexSpan(*argsBox, 2, 3);
+		span = UI_GetFlexSpan(*argsBox, 2, 3);
 		desc->resize(span.start, desc->y(), span.width, desc->h());
+		desc->label("");
 	}
-	else
+	else	// Doom
 	{
+		type->resize(x() + PANEL_INSET + TYPE_INPUT_X, type->y(), TYPE_INPUT_WIDTH, type->h());
+		choose->resize(type->x() + type->w() + BUTTON_SPACING, choose->y(), CHOOSE_BUTTON_WIDTH,
+					   choose->h());
 		tagLengthRow->show();
 		tag->type(FL_INT_INPUT);
 		tag->label(TAG_LABEL);
-		tag->size(TAG_WIDTH, tag->h());
-		length->Fl_Widget::position(type->x() + w() / 2 - 2 * PANEL_INSET, length->y());
+		tag->resize(type->x(), tag->y(), TAG_WIDTH, tag->h());
+		length->resize(type->x() + w() / 2 - 2 * PANEL_INSET, length->y(), TAG_WIDTH, length->h());
+		length->label("Length: ");	// leave room for space
 		tagLengthRow->position(tagLengthRow->x(), desc->y() + desc->h() + INPUT_SPACING);
 		flagsSection->position(flagsSection->x(), tagLengthRow->y() + tagLengthRow->h() +
 							   SPACING_BEFORE_FLAGS);
 
 		actkind->hide();
+		udmfActivationLabel->hide();
 		udmfActivation->hide();
 		desc->resize(type->x(), desc->y(), w()-78, desc->h());
-
-		if (config.features.gen_types)
-			gen->show();
-		else
-			gen->hide();
+		desc->label(DESC_LABEL);
 	}
+	if (config.features.gen_types)
+		gen->show();
+	else
+		gen->hide();
 
 	// Recreate dynamic linedef flags from configuration
 	for(const auto &btn : flagButtons)
