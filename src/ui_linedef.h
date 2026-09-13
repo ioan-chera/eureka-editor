@@ -52,6 +52,7 @@ private:
 	Fl_Menu_Button *udmfActivation;
 	Fl_Choice    *actkind;
 
+	Fl_Group *tagLengthRow;
 	UI_DynIntInput *length;
 	UI_DynIntInput *tag;
 

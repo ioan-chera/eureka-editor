@@ -148,6 +148,7 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 
 	Y += desc->h() + INPUT_SPACING;
 
+	tagLengthRow = new Fl_Group(X, Y, W, TYPE_INPUT_HEIGHT);
 
 	tag = new UI_DynIntInput(type->x(), Y, TAG_WIDTH, TYPE_INPUT_HEIGHT, TAG_LABEL);
 	tag->align(FL_ALIGN_LEFT);
@@ -158,6 +159,8 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	length->align(FL_ALIGN_LEFT);
 	length->callback(length_callback, this);
 	length->when(FL_WHEN_RELEASE | FL_WHEN_ENTER_KEY);
+
+	tagLengthRow->end();
 
 	argsBox = new UI_ArgsBox(which->x(), Y, mFixUp, inst.level);
 	argsBox->setCallbackFunction(std::bind_front(&UI_LineBox::argsCallback, this));
@@ -1011,15 +1014,13 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 
 		if(loaded.levelFormat == MapFormat::hexen)
 		{
-			tag->hide();
-			length->hide();
+			tagLengthRow->hide();
 			udmfActivation->hide();
 			actkind->clear();
 			actkind->add(getActivationMenuString());
 
 			actkind->show();
 
-			argsBox->position(argsBox->x(), desc->y() + desc->h() + INPUT_SPACING);
 			// Do not use argsBox height as it also includes the text space
 			flagsSection->position(flagsSection->x(), argsBox->y() + TYPE_INPUT_HEIGHT +
 								   SPACING_BEFORE_FLAGS);
@@ -1053,7 +1054,7 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 			udmfActivation->show();
 
 			// Tag and length return in UDMF, tag being line-ID now
-			tag->show();
+			tagLengthRow->show();
 
 			if(config.features.udmf_more_ids)
 			{
@@ -1068,24 +1069,24 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 				tag->size(TAG_WIDTH, tag->h());
 			}
 
-			length->show();
 			length->Fl_Widget::position(argsBox->x() + argsBox->w() - length->w(), length->y());
-			argsBox->position(argsBox->x(), tag->y() + tag->h() + INPUT_SPACING);
-			flagsSection->position(flagsSection->x(), argsBox->y() + TYPE_INPUT_HEIGHT +
-								   SPACING_BEFORE_FLAGS);
+			tagLengthRow->position(tagLengthRow->x(), argsBox->y() + argsBox->h());
+			flagsSection->position(flagsSection->x(),
+								   tagLengthRow->y() + tagLengthRow->h() + SPACING_BEFORE_FLAGS);
 		}
 		UISpan span = UI_GetFlexSpan(*argsBox, 2, 3);
 		desc->resize(span.start, desc->y(), span.width, desc->h());
 	}
 	else
 	{
-		tag->show();
+		tagLengthRow->show();
 		tag->type(FL_INT_INPUT);
 		tag->label(TAG_LABEL);
 		tag->size(TAG_WIDTH, tag->h());
-		length->show();
 		length->Fl_Widget::position(type->x() + w() / 2 - 2 * PANEL_INSET, length->y());
-		flagsSection->position(flagsSection->x(), tag->y() + tag->h() + SPACING_BEFORE_FLAGS);
+		tagLengthRow->position(tagLengthRow->x(), desc->y() + desc->h() + INPUT_SPACING);
+		flagsSection->position(flagsSection->x(), tagLengthRow->y() + tagLengthRow->h() +
+							   SPACING_BEFORE_FLAGS);
 
 		actkind->hide();
 		udmfActivation->hide();
