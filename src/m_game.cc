@@ -503,6 +503,7 @@ int udmf_line_fromString(const char *string)
 	CHECK(locknumber);
 	CHECK(monsteractivate);
 	CHECK(playeruseback);
+	CHECK(revealed);
 	CHECK(walking);
 	return 0;
 #undef CHECK

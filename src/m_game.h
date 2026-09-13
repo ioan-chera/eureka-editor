@@ -469,7 +469,8 @@ enum
 	udmf_line_locknumber = 8,
 	udmf_line_monsteractivate = 0x10,
 	udmf_line_playeruseback = 0x20,
-	udmf_line_walking = 0x40,
+	udmf_line_revealed = 0x40,
+	udmf_line_walking = 0x80,
 };
 
 int udmf_line_fromString(const char *string);

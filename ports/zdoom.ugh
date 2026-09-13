@@ -96,6 +96,7 @@ if $MAP_FORMAT not DOOM
   udmfline locknumber
   udmfline monsteractivate
   udmfline playeruseback
+  udmfline revealed
   udmfline walking
 
   # https://zdoom.org/wiki/Key_types

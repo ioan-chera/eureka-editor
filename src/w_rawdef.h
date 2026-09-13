@@ -4,6 +4,7 @@
 //
 //  Eureka DOOM Editor
 //
+//  Copyright (C) 2026      Ioan Chera
 //  Copyright (C) 2007-2016 Andrew Apted
 //
 //  This program is free software; you can redistribute it and/or
@@ -469,7 +470,8 @@ enum udmf_lineflag_e
 	MLF_UDMF_firstsideonly    = 0x00010000,
 	MLF_UDMF_monsteractivate  = 0x00020000,
 	MLF_UDMF_playeruseback    = 0x00040000,
-	MLF_UDMF_walking          = 0x00080000,
+	MLF_UDMF_revealed         = 0x00080000,
+	MLF_UDMF_walking          = 0x00100000,
 };
 
 struct UDMFLineStringMapping

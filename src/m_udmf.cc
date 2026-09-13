@@ -339,6 +339,7 @@ const UDMFLineStringMapping udmfLineStringMapping[] =
 	UDMF_LINE_STRING_MAPPING(playeruse),
 	UDMF_LINE_STRING_MAPPING(playeruseback),
 	UDMF_LINE_STRING_MAPPING(repeatspecial),
+	UDMF_LINE_STRING_MAPPING(revealed),
 	UDMF_LINE_STRING_MAPPING(translucent),
 	UDMF_LINE_STRING_MAPPING(transparent),
 	UDMF_LINE_STRING_MAPPING(walking),

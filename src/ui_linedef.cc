@@ -197,6 +197,15 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	f_automap->value(0);
 	f_automap->callback(flags_callback, new line_flag_CB_data_c(this, false, MLF_ALL_AUTOMAP));
 
+	f_automap_udmf = new Fl_Menu_Button(f_automap->x(), f_automap->y(), f_automap->w(),
+										f_automap->h());
+	f_automap_udmf->callback(udmfAutomap_callback, this);
+	f_automap_udmf->hide();
+	f_automap_udmf_label = new Fl_Box(f_automap->x() - TYPE_INPUT_WIDTH, f_automap->y(),
+									  TYPE_INPUT_WIDTH, f_automap->h(), "Map: ");
+	f_automap_udmf_label->align(FL_ALIGN_RIGHT | FL_ALIGN_INSIDE);
+	f_automap_udmf_label->hide();
+
 	flagsSection->end();
 	flagsSection->resizable(nullptr);
 
@@ -759,6 +768,46 @@ void UI_LineBox::udmfActivation_callback(Fl_Widget *w, void *data)
 }
 
 
+void UI_LineBox::udmfAutomap_callback(Fl_Widget *w, void *data)
+{
+	auto box = static_cast<UI_LineBox *>(data);
+	if(box->inst.edit.Selected->empty())
+		return;
+
+	auto button = static_cast<Fl_Menu_Button *>(w);
+	int index = button->value();
+	bool selected = !!(box->f_automap_udmf_menu_items[index].flags & FL_MENU_VALUE);
+	box->mFixUp.checkDirtyFields();
+
+	{
+		EditOperation op(box->inst.level.basis);
+		op.setMessageForSelection("edited automap settings of", *box->inst.edit.Selected);
+		for (sel_iter_c it(*box->inst.edit.Selected); !it.done(); it.next())
+		{
+			const UDMFAutomapFlag &flag = box->f_automap_udmf_flags[index];
+			if(flag.isUDMF)
+			{
+				const unsigned flags = box->inst.level.linedefs[*it]->udmfFlags;
+				if(selected)
+					op.changeLinedef(*it, &LineDef::udmfFlags, flags | flag.flag);
+				else
+					op.changeLinedef(*it, &LineDef::udmfFlags, flags & ~flag.flag);
+			}
+			else
+			{
+				const int flags = box->inst.level.linedefs[*it]->flags;
+				if(selected)
+					op.changeLinedef(*it, &LineDef::flags, flags | (int)flag.flag);
+				else
+					op.changeLinedef(*it, &LineDef::flags, flags & (int)~flag.flag);
+			}
+		}
+	}
+
+	button->popup();
+}
+
+
 //------------------------------------------------------------------------
 
 void UI_LineBox::UpdateField()
@@ -861,6 +910,44 @@ void UI_LineBox::UpdateField()
 		}
 		udmfActivation->copy_label(acronym.c_str());
 
+		std::vector<size_t> selected;
+		for(size_t i = 0; i < f_automap_udmf_flags.size(); ++i)
+		{
+			const UDMFAutomapFlag &flag = f_automap_udmf_flags[i];
+			if(flag.isUDMF)
+			{
+				if(L->udmfFlags & flag.flag)
+				{
+					f_automap_udmf_menu_items[i].flags |= FL_MENU_VALUE;
+					selected.push_back(i);
+				}
+				else
+					f_automap_udmf_menu_items[i].flags &= ~FL_MENU_VALUE;
+			}
+			else
+			{
+				if(L->flags & (int)flag.flag)
+				{
+					f_automap_udmf_menu_items[i].flags |= FL_MENU_VALUE;
+					selected.push_back(i);
+				}
+				else
+					f_automap_udmf_menu_items[i].flags &= ~FL_MENU_VALUE;
+			}
+		}
+		if(selected.empty())
+			acronym = "Normal";
+		else if(selected.size() == 1)
+			acronym = f_automap_udmf_flags[selected[0]].label;
+		else
+		{
+			acronym.clear();
+			for(size_t i : selected)
+				acronym += f_automap_udmf_flags[i].shortLabel;
+		}
+		f_automap_udmf->activate();
+		f_automap_udmf->copy_label(acronym.c_str());
+
 		if(inst.loaded.levelFormat == MapFormat::udmf &&
 		   inst.conf.udmf_line_fields & udmf_line_locknumber && locks->visible())
 		{
@@ -893,6 +980,8 @@ void UI_LineBox::UpdateField()
 		actkind->deactivate();
 		udmfActivation->deactivate();
 		udmfActivation->label("");
+		f_automap_udmf->deactivate();
+		f_automap_udmf->label("");
 		locks->setInputValue("");
 	}
 }
@@ -1079,6 +1168,10 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 			// Do not use argsBox height as it also includes the text space
 			flagsSection->position(flagsSection->x(), argsBox->y() + TYPE_INPUT_HEIGHT +
 								   SPACING_BEFORE_FLAGS);
+
+			f_automap->show();
+			f_automap_udmf->hide();
+			f_automap_udmf_label->hide();
 		}
 		else	// UDMF
 		{
@@ -1154,6 +1247,30 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 				flagsSection->position(flagsSection->x(), tagLengthRow->y() + tagLengthRow->h() +
 									   SPACING_BEFORE_FLAGS);
 			}
+			f_automap->hide();
+
+			f_automap_udmf_flags = std::vector<UDMFAutomapFlag>{
+				{ MLF_DontDraw, false, "Invisible", "Inv" },
+				{ MLF_Mapped, false, "Mapped", "Map" },
+				{ MLF_Secret, false, "Secret", "Sec" },
+			};
+			if(config.udmf_line_fields & udmf_line_revealed)
+				f_automap_udmf_flags.push_back({
+					MLF_UDMF_revealed, true, "Revealed", "Rev"
+				});
+			f_automap_udmf_menu_items.clear();
+			f_automap_udmf_menu_items.reserve(f_automap_udmf_flags.size() + 1);
+			for(const UDMFAutomapFlag &flag : f_automap_udmf_flags)
+			{
+				f_automap_udmf_menu_items.push_back({
+					.text = flag.label,
+					.flags = FL_MENU_TOGGLE
+				});
+			}
+			f_automap_udmf_menu_items.push_back({});
+			f_automap_udmf->menu(f_automap_udmf_menu_items.data());
+			f_automap_udmf->show();
+			f_automap_udmf_label->show();
 		}
 		span = UI_GetFlexSpan(*argsBox, 2, 3);
 		desc->resize(span.start, desc->y(), span.width, desc->h());
@@ -1181,6 +1298,10 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 		desc->label(DESC_LABEL);
 
 		locks->hide();
+
+		f_automap->show();
+		f_automap_udmf->hide();
+		f_automap_udmf_label->hide();
 	}
 	if (config.features.gen_types)
 		gen->show();

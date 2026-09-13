@@ -42,6 +42,14 @@ private:
 		char letter;
 	};
 
+	struct UDMFAutomapFlag
+	{
+		unsigned flag;
+		bool isUDMF;
+		const char *label;
+		const char *shortLabel;
+	};
+
 	UI_DynInput  *type;
 	Fl_Button    *choose;
 	Fl_Button    *gen;
@@ -68,6 +76,11 @@ private:
 	// Flags
 	Fl_Group *flagsSection;
 	Fl_Choice *f_automap;
+
+	std::vector<UDMFAutomapFlag> f_automap_udmf_flags;
+	std::vector<Fl_Menu_Item> f_automap_udmf_menu_items;
+	Fl_Box *f_automap_udmf_label;
+	Fl_Menu_Button *f_automap_udmf;
 
 	// Dynamic linedef flags (configured via .ugh)
 	struct LineFlagButton
@@ -140,6 +153,7 @@ private:
 	static void   lock_callback(Fl_Widget *, void *);
 
 	static void udmfActivation_callback(Fl_Widget *, void *);
+	static void udmfAutomap_callback(Fl_Widget *, void *);
 };
 
 #endif  /* __EUREKA_UI_LINEDEF_H__ */
