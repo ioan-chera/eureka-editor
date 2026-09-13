@@ -76,6 +76,7 @@ private:
 	// Flags
 	Fl_Group *flagsSection;
 	Fl_Choice *f_automap;
+	Fl_Choice *f_automap_style;
 
 	std::vector<UDMFAutomapFlag> f_automap_udmf_flags;
 	std::vector<Fl_Menu_Item> f_automap_udmf_menu_items;
@@ -154,6 +155,7 @@ private:
 
 	static void udmfActivation_callback(Fl_Widget *, void *);
 	static void udmfAutomap_callback(Fl_Widget *, void *);
+	static void udmfAutomapStyle_callback(Fl_Widget *, void *);
 };
 
 #endif  /* __EUREKA_UI_LINEDEF_H__ */

@@ -91,6 +91,7 @@ if $MAP_FORMAT not DOOM
   lineflag "block all"     0x8000
 
   udmfline anycross
+  udmfline automapstyle
   udmfline checkswitchrange
   udmfline firstsideonly
   udmfline locknumber

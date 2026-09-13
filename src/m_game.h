@@ -464,13 +464,14 @@ struct ArgType
 enum
 {
 	udmf_line_anycross = 1,
-	udmf_line_checkswitchrange = 2,
-	udmf_line_firstsideonly = 4,
-	udmf_line_locknumber = 8,
-	udmf_line_monsteractivate = 0x10,
-	udmf_line_playeruseback = 0x20,
-	udmf_line_revealed = 0x40,
-	udmf_line_walking = 0x80,
+	udmf_line_automapstyle = 2,
+	udmf_line_checkswitchrange = 4,
+	udmf_line_firstsideonly = 8,
+	udmf_line_locknumber = 0x10,
+	udmf_line_monsteractivate = 0x20,
+	udmf_line_playeruseback = 0x40,
+	udmf_line_revealed = 0x80,
+	udmf_line_walking = 0x100,
 };
 
 int udmf_line_fromString(const char *string);

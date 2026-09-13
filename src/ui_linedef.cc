@@ -209,6 +209,16 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	flagsSection->end();
 	flagsSection->resizable(nullptr);
 
+	// Placement is placeholder here
+	// If present this will never be in the group
+	f_automap_style = new Fl_Choice(f_automap->x(), f_automap->y(), f_automap->w(), f_automap->h());
+	f_automap_style->add("No override|One-sided|Two-sided|Other floor|Other ceiling|"
+						 "3D floor|Special|Secret|Unexplored|Locked|Teleporter|Exit|"
+						 "Unseen secr.|Portal");
+	f_automap_style->value(0);
+	f_automap_style->callback(udmfAutomapStyle_callback, this);
+	f_automap_style->hide();
+
 	Y += FLAGS_SECTION_HEADER_HEIGHT;
 
 	// Leave space; dynamic flags will be created in UpdateGameInfo and side boxes moved accordingly
@@ -808,6 +818,21 @@ void UI_LineBox::udmfAutomap_callback(Fl_Widget *w, void *data)
 }
 
 
+void UI_LineBox::udmfAutomapStyle_callback(Fl_Widget *w, void *data)
+{
+	auto box = static_cast<UI_LineBox *>(data);
+	if(box->inst.edit.Selected->empty())
+		return;
+	auto choice = static_cast<const Fl_Choice *>(w);
+	EditOperation op(box->inst.level.basis);
+	op.setMessageForSelection("edited automap override of", *box->inst.edit.Selected);
+	for (sel_iter_c it(*box->inst.edit.Selected); !it.done(); it.next())
+	{
+		op.changeLinedef(*it, &LineDef::automapstyle, static_cast<LineDef::AutoMapStyle>(choice->value()));
+	}
+}
+
+
 //------------------------------------------------------------------------
 
 void UI_LineBox::UpdateField()
@@ -969,6 +994,8 @@ void UI_LineBox::UpdateField()
 				locks->setInputValue("0: default");
 			locks->updateFlags();
 		}
+		f_automap_style->activate();
+		f_automap_style->value(static_cast<int>(L->automapstyle));
 	}
 	else
 	{
@@ -983,6 +1010,8 @@ void UI_LineBox::UpdateField()
 		f_automap_udmf->deactivate();
 		f_automap_udmf->label("");
 		locks->setInputValue("");
+		f_automap_style->deactivate();
+		f_automap_style->value(0);
 	}
 }
 
@@ -1172,6 +1201,7 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 			f_automap->show();
 			f_automap_udmf->hide();
 			f_automap_udmf_label->hide();
+			f_automap_style->hide();
 		}
 		else	// UDMF
 		{
@@ -1271,6 +1301,41 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 			f_automap_udmf->menu(f_automap_udmf_menu_items.data());
 			f_automap_udmf->show();
 			f_automap_udmf_label->show();
+
+			if(config.udmf_line_fields & udmf_line_automapstyle)
+			{
+				flagsSection->remove(f_automap_udmf_label);
+				flagsSection->remove(f_automap_udmf);
+				add(f_automap_udmf_label);
+				add(f_automap_udmf);
+
+				const int rowY = flagsSection->y() - SPACING_BEFORE_FLAGS + INPUT_SPACING;
+
+				span = UI_GetFlexSpan(*argsBox, 0, 1);
+				f_automap_udmf_label->resize(span.start, rowY, span.width,
+											 f_automap->h());
+				span = UI_GetFlexSpan(*argsBox, 1, 2);
+				f_automap_udmf->resize(span.start, rowY, span.width, f_automap->h());
+				span = UI_GetFlexSpan(*argsBox, 3, 2);
+				f_automap_style->resize(span.start, rowY, span.width, f_automap->h());
+				f_automap_style->show();
+
+				flagsSection->position(flagsSection->x(),
+									   f_automap_udmf->y() + f_automap_udmf->h() + INPUT_SPACING);
+			}
+			else
+			{
+				remove(f_automap_udmf_label);
+				remove(f_automap_udmf);
+				flagsSection->add(f_automap_udmf_label);
+				flagsSection->add(f_automap_udmf);
+
+				f_automap_udmf_label->resize(f_automap->x() - TYPE_INPUT_WIDTH,
+											 f_automap->y(), TYPE_INPUT_WIDTH, f_automap->h());
+				f_automap_udmf->resize(f_automap->x(), f_automap->y(), f_automap->w(),
+									   f_automap->h());
+				f_automap_style->hide();
+			}
 		}
 		span = UI_GetFlexSpan(*argsBox, 2, 3);
 		desc->resize(span.start, desc->y(), span.width, desc->h());

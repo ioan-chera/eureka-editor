@@ -83,6 +83,7 @@ using Field = std::variant<
 	int,
 	int      LineDef::*,
 	unsigned LineDef::*,
+	LineDef::AutoMapStyle LineDef::*,
 	std::set<int> LineDef::*,
 	int Sector::*,
 	StringID Sector::*,
@@ -92,7 +93,7 @@ using Field = std::variant<
 	double   Vertex::*,
 	std::optional<double> Vertex::*
 >;
-using Value = std::variant<int, StringID, unsigned, double, std::optional<double>, std::set<int>>;
+using Value = std::variant<int, StringID, unsigned, LineDef::AutoMapStyle, double, std::optional<double>, std::set<int>>;
 
 // E_BASIS
 
@@ -342,6 +343,8 @@ private:
 	bool changeSidedef(int side, SideDef::IntAddress field, int value);
 	bool changeSidedef(int side, SideDef::StringIDAddress field, StringID value);
 	bool changeLinedef(int line, int LineDef::*field, int value);
+	bool changeLinedef(int line, LineDef::AutoMapStyle LineDef::*field,
+					   LineDef::AutoMapStyle value);
 	bool changeLinedef(int line, unsigned LineDef::*field, unsigned value);
 	bool changeLinedef(int line, std::set<int> LineDef::*field, const std::set<int> &value);
 	bool changeLinedef(int line, std::set<int> LineDef::*field, std::set<int> &&value);

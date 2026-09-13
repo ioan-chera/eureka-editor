@@ -498,6 +498,13 @@ bool Basis::changeLinedef(int line, std::set<int> LineDef::*field, std::set<int>
 
 	return change(ObjType::linedefs, line, field, std::move(value));
 }
+bool Basis::changeLinedef(int line, LineDef::AutoMapStyle LineDef::*field, LineDef::AutoMapStyle value)
+{
+	SYS_ASSERT(line >= 0 && line < doc.numLinedefs());
+
+	return change(ObjType::linedefs, line, field, std::move(value));
+
+}
 
 //
 // Change lump data
@@ -765,6 +772,17 @@ void Basis::EditUnit::rawChange(Basis &basis)
 			{
 				case ObjType::linedefs:
 					std::swap(basis.doc.linedefs[objnum].get()->*field, std::get<int>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(linedefInt): bad objtype %u\n", (unsigned)objtype);
+					break;
+			}
+		},
+		[&basis, this](LineDef::AutoMapStyle LineDef::*field) {
+			switch(objtype)
+			{
+				case ObjType::linedefs:
+					std::swap(basis.doc.linedefs[objnum].get()->*field, std::get<LineDef::AutoMapStyle>(value));
 					break;
 				default:
 					BugError("Basis::EditOperation::rawChange(linedefInt): bad objtype %u\n", (unsigned)objtype);

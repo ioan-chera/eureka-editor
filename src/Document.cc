@@ -104,6 +104,7 @@ static void ChecksumLineDef(crc32_c &crc, const LineDef *L, const Document &doc)
 	for(int lineid : L->lineids)
 		crc += lineid;
 	crc += L->locknumber;
+	crc += static_cast<int>(L->automapstyle);
 
 	ChecksumVertex(crc, &doc.getStart(*L));
 	ChecksumVertex(crc, &doc.getEnd(*L));

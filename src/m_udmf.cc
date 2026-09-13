@@ -505,6 +505,31 @@ static void parseMoreIDs(const SString &moreids, std::function<void(int)> &&call
 	}
 }
 
+static LineDef::AutoMapStyle validAutomapStyle(int raw)
+{
+	auto style = static_cast<LineDef::AutoMapStyle>(raw);
+	switch(style)
+	{
+		case LineDef::AutoMapStyle::normal: break;
+		case LineDef::AutoMapStyle::oneSided: break;
+		case LineDef::AutoMapStyle::twoSided: break;
+		case LineDef::AutoMapStyle::differentFloor: break;
+		case LineDef::AutoMapStyle::differentCeiling: break;
+		case LineDef::AutoMapStyle::floor3DBorder: break;
+		case LineDef::AutoMapStyle::specialNonDoor: break;
+		case LineDef::AutoMapStyle::secret: break;
+		case LineDef::AutoMapStyle::unexplored: break;
+		case LineDef::AutoMapStyle::locked: break;
+		case LineDef::AutoMapStyle::teleporter: break;
+		case LineDef::AutoMapStyle::exit: break;
+		case LineDef::AutoMapStyle::unexploredSecret: break;
+		case LineDef::AutoMapStyle::portal: break;
+		default:
+			return LineDef::AutoMapStyle::normal;
+	}
+	return style;
+}
+
 static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &config, const Document &doc, LineDef *LD,
 								   const Udmf_Token& field, const Udmf_Token& value, bool &hasId)
 {
@@ -555,6 +580,8 @@ static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &confi
 	}
 	else if(field.Match("locknumber"))
 		LD->locknumber = value.DecodeInt();
+	else if(field.Match("automapstyle"))
+		LD->automapstyle = validAutomapStyle(value.DecodeInt());
 
 	else if (field.Match("blocking"))
 		LD->flags |= MLF_Blocking;
@@ -992,6 +1019,9 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 
 		if (ld->locknumber)
 			lump->Printf("locknumber = %d;\n", ld->locknumber);
+
+		if (ld->automapstyle != LineDef::AutoMapStyle::normal)
+			lump->Printf("automapstyle = %d;\n", static_cast<int>(ld->automapstyle));
 
 		// linedef flags
 		WrFlag(lump, ld->flags, "blocking",      MLF_Blocking);

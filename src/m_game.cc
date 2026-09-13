@@ -498,6 +498,7 @@ int udmf_line_fromString(const char *string)
 {
 #define CHECK(a) if(!y_stricmp(string, #a)) return udmf_line_ ## a;
 	CHECK(anycross);
+	CHECK(automapstyle);
 	CHECK(checkswitchrange);
 	CHECK(firstsideonly);
 	CHECK(locknumber);
