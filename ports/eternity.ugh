@@ -363,6 +363,8 @@ feature strife_flags 0
 feature gen_lines 0
 feature gen_sectors zdoom
 
+udmfline firstsideonly
+
 include "hexen_groups"
 include "hexen_sectors"
 include "param_types2"

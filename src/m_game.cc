@@ -500,6 +500,7 @@ int udmf_line_fromString(const char *string)
 	CHECK(anycross);
 	CHECK(checkswitchrange);
 	CHECK(firstsideonly);
+	CHECK(locknumber);
 	CHECK(monsteractivate);
 	CHECK(playeruseback);
 	CHECK(walking);

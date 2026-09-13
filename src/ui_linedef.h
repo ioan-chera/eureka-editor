@@ -25,6 +25,7 @@
 #include "ui_panelinput.h"
 
 class Fl_Flex;
+class UI_ArgField;
 class UI_ArgsBox;
 class UI_DynIntInput;
 struct LoadingData;
@@ -58,6 +59,8 @@ private:
 	UI_DynIntInput *tag;
 
 	UI_ArgsBox *argsBox;
+
+	UI_ArgField *locks;
 
 	UI_SideBox *front;
 	UI_SideBox *back;
@@ -134,6 +137,7 @@ private:
 	void argsCallback(int index, int value);
 	static void length_callback(Fl_Widget *, void *);
 	static void button_callback(Fl_Widget *, void *);
+	static void   lock_callback(Fl_Widget *, void *);
 
 	static void udmfActivation_callback(Fl_Widget *, void *);
 };

@@ -177,6 +177,15 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 
 	Y += tag->h() + SPACING_BEFORE_FLAGS;
 
+	span = UI_GetFlexSpan(*argsBox, 1, 4);
+	locks = new UI_ArgField(span.start, Y, span.width, tag->h(), mFixUp);
+	locks->align(FL_ALIGN_LEFT);
+	locks->label("Lock: ");
+	locks->callback(lock_callback, this);
+	locks->hide();
+
+	Y += tag->h() + SPACING_BEFORE_FLAGS;
+
 	// Height will be adjusted
 	flagsSection = new Fl_Group(X, Y, W, 100);
 
@@ -208,6 +217,7 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 
 	mFixUp.loadFields({type, length, tag});
 	argsBox->loadToFixUp();
+	locks->loadToFixUp();
 
 	end();
 
@@ -232,6 +242,19 @@ void UI_LineBox::type_callback(Fl_Widget *w, void *data)
 			op.changeLinedef(*it, &LineDef::type, new_type);
 		}
 	}
+}
+
+
+void UI_LineBox::lock_callback(Fl_Widget *w, void *data)
+{
+	auto box = static_cast<UI_LineBox *>(data);
+	if(box->inst.edit.Selected->empty())
+		return;
+	int new_lock = box->locks->value();
+	EditOperation op(box->inst.level.basis);
+	op.setMessageForSelection("edited lock of", *box->inst.edit.Selected);
+	for(sel_iter_c it(*box->inst.edit.Selected); !it.done(); it.next())
+		op.changeLinedef(*it, &LineDef::locknumber, new_lock);
 }
 
 
@@ -837,6 +860,28 @@ void UI_LineBox::UpdateField()
 				udmfActivationItems[i].flags &= ~FL_MENU_VALUE;
 		}
 		udmfActivation->copy_label(acronym.c_str());
+
+		if(inst.loaded.levelFormat == MapFormat::udmf &&
+		   inst.conf.udmf_line_fields & udmf_line_locknumber && locks->visible())
+		{
+			if(L->locknumber)
+			{
+				bool found = false;
+				for(const KeyType &type : inst.conf.key_types)
+					if(type.id == L->locknumber)
+					{
+						locks->setInputValue(SString::printf("%d: %s", L->locknumber,
+															 type.label.c_str()).c_str());
+						found = true;
+						break;
+					}
+				if(!found)
+					locks->setInputValue(std::to_string(L->locknumber).c_str());
+			}
+			else
+				locks->setInputValue("0: default");
+			locks->updateFlags();
+		}
 	}
 	else
 	{
@@ -848,6 +893,7 @@ void UI_LineBox::UpdateField()
 		actkind->deactivate();
 		udmfActivation->deactivate();
 		udmfActivation->label("");
+		locks->setInputValue("");
 	}
 }
 
@@ -1028,6 +1074,8 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 			actkind->add(getActivationMenuString());
 			actkind->show();
 
+			locks->hide();
+
 			// Do not use argsBox height as it also includes the text space
 			flagsSection->position(flagsSection->x(), argsBox->y() + TYPE_INPUT_HEIGHT +
 								   SPACING_BEFORE_FLAGS);
@@ -1084,8 +1132,28 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 			length->resize(span.start, length->y(), span.width, length->h());
 
 			tagLengthRow->position(tagLengthRow->x(), argsBox->y() + argsBox->h());
-			flagsSection->position(flagsSection->x(),
-								   tagLengthRow->y() + tagLengthRow->h() + SPACING_BEFORE_FLAGS);
+
+			if(config.udmf_line_fields & udmf_line_locknumber && !config.key_types.empty())
+			{
+				std::vector<KeyType> key_types = config.key_types;
+				for(KeyType &type : key_types)
+					if(!type.id)
+					{
+						type.label = "default";
+						break;
+					}
+				locks->setAsLock(key_types);
+				locks->position(locks->x(), tagLengthRow->y() + tagLengthRow->h() + INPUT_SPACING);
+				locks->show();
+				flagsSection->position(flagsSection->x(), locks->y() + locks->h() +
+									   SPACING_BEFORE_FLAGS);
+			}
+			else
+			{
+				locks->hide();
+				flagsSection->position(flagsSection->x(), tagLengthRow->y() + tagLengthRow->h() +
+									   SPACING_BEFORE_FLAGS);
+			}
 		}
 		span = UI_GetFlexSpan(*argsBox, 2, 3);
 		desc->resize(span.start, desc->y(), span.width, desc->h());
@@ -1111,6 +1179,8 @@ udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
 		udmfActivation->hide();
 		desc->resize(type->x(), desc->y(), w()-78, desc->h());
 		desc->label(DESC_LABEL);
+
+		locks->hide();
 	}
 	if (config.features.gen_types)
 		gen->show();

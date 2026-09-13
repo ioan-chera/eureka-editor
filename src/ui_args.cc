@@ -224,6 +224,7 @@ void UI_ArgField::textcolor(Fl_Color n)
 void UI_ArgField::setInputValue(const char *value)
 {
 	fixUp.setInputValue(input, value);
+	input->insert_position(0);
 }
 
 void UI_ArgField::setAsTag(const Document &doc)
@@ -343,8 +344,9 @@ void UI_ArgField::updateFlags()
 			buttonItems[i].flags |= FL_MENU_VALUE;
 			if(atoi(argType.options[i].name) != argType.options[i].number)
 				copy_tooltip(argType.options[i].name.c_str());
-			break;
 		}
+		else
+			buttonItems[i].flags &= ~FL_MENU_VALUE;
 	}
 	for(size_t i = 0; i < argType.flags.size(); ++i)
 	{

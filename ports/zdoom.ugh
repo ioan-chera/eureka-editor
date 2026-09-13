@@ -93,6 +93,7 @@ if $MAP_FORMAT not DOOM
   udmfline anycross
   udmfline checkswitchrange
   udmfline firstsideonly
+  udmfline locknumber
   udmfline monsteractivate
   udmfline playeruseback
   udmfline walking
