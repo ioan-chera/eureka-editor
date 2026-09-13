@@ -192,7 +192,7 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	Fl_Box *flags = new Fl_Box(FL_FLAT_BOX, X+10, Y, 64, FLAGS_SECTION_HEADER_HEIGHT + 1, "Flags: ");
 	flags->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
 
-	f_automap = new Fl_Choice(X+W-118, Y, 104, 22, "Vis: ");
+	f_automap = new Fl_Choice(X+W-118, Y, 104, 22, "Map: ");
 	f_automap->add("Normal|Invisible|Mapped|Secret|MapSecret");
 	f_automap->value(0);
 	f_automap->callback(flags_callback, new line_flag_CB_data_c(this, false, MLF_ALL_AUTOMAP));
