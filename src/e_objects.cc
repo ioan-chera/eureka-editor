@@ -1213,6 +1213,7 @@ void ObjectsModule::transferLinedefProperties(EditOperation &op, int src_line, i
 	op.changeLinedef(dest_line, &LineDef::arg5, L1->arg5);
 
 	op.changeLinedef(dest_line, &LineDef::lineids, L1->lineids);
+	op.changeLinedef(dest_line, &LineDef::locknumber, L1->locknumber);
 }
 
 

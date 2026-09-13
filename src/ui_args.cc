@@ -172,13 +172,18 @@ void UI_ArgField::updateOptions()
 	{
 		valwithoutflag &= ~entry.number;
 	}
+	tooltip("");
 	for(size_t i = 0; i < argType.options.size(); ++i)
 	{
 		int flags = FL_MENU_RADIO;
 		if(i + 1 == argType.options.size() && !argType.flags.empty())
 			flags |= FL_MENU_DIVIDER;
 		if(valwithoutflag == argType.options[i].number)
+		{
 			flags |= FL_MENU_VALUE;
+			if(atoi(argType.options[i].name) != argType.options[i].number)
+				copy_tooltip(argType.options[i].name.c_str());
+		}
 
 		buttonItems.push_back({ .text = argType.options[i].name.c_str(), .flags = flags });
 		buttonItems.back().callback(optionCallback, this);
@@ -291,6 +296,23 @@ void UI_ArgField::setAsGeneric()
 	updateOptions();
 }
 
+void UI_ArgField::setAsLock(const std::vector<KeyType> &types)
+{
+	if(types.empty() || (types.size() == 1 && !types[0].id))
+	{
+		setAsGeneric();
+		return;
+	}
+	argType.flags.clear();
+	argType.options.clear();
+	argType.options.reserve(types.size());
+	for(const KeyType &type : types)
+	{
+		argType.options.push_back(ArgType::Entry { .number = type.id, .name = type.label });
+	}
+	updateOptions();
+}
+
 void UI_ArgField::setAsCustom(const ArgType &type)
 {
 	argType = type;
@@ -313,11 +335,14 @@ void UI_ArgField::updateFlags()
 	{
 		valwithoutflag &= ~entry.number;
 	}
+	tooltip("");
 	for(size_t i = 0; i < argType.options.size(); ++i)
 	{
 		if(valwithoutflag == argType.options[i].number)
 		{
 			buttonItems[i].flags |= FL_MENU_VALUE;
+			if(atoi(argType.options[i].name) != argType.options[i].number)
+				copy_tooltip(argType.options[i].name.c_str());
 			break;
 		}
 	}
@@ -537,6 +562,9 @@ void UI_ArgsBox::setLabel(int index, const SString &text, SpecialArgType type,
 			break;
 		case SpecialArgType::boolean:
 			input->setAsBoolean();
+			break;
+		case SpecialArgType::lock:
+			input->setAsLock(config.key_types);
 			break;
 		case SpecialArgType::custom:
 		{

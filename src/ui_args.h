@@ -57,6 +57,7 @@ public:
 	void setAsTID(const Document &doc);
 	void setAsBoolean();
 	void setAsGeneric();
+	void setAsLock(const std::vector<KeyType> &types);
 	void setAsCustom(const ArgType &type);
 
 	int value() const;

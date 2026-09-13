@@ -75,6 +75,7 @@ enum class SpecialArgType
     po,
 
 	boolean,
+	lock,
 	custom,
 };
 
@@ -472,6 +473,12 @@ enum
 
 int udmf_line_fromString(const char *string);
 
+struct KeyType
+{
+	int id;
+	SString label;
+};
+
 //
 // Target for M_ParseDefinitionFile
 //
@@ -498,6 +505,7 @@ struct ConfigData
 	std::vector<gensector_t> gen_sectors; // generalized sector types
 	std::map<SString, ArgType> argument_types;
 	unsigned udmf_line_fields;
+	std::vector<KeyType> key_types;
 
 	int num_gen_linetypes = 0;
 	generalized_linetype_t gen_linetypes[MAX_GEN_NUM_TYPES] = {}; // BOOM Generalized Lines

@@ -367,6 +367,39 @@ include "hexen_groups"
 include "hexen_sectors"
 include "param_types2"
 
+if $BASE_GAME is doom doom2
+# https://github.com/team-eternity/eternity/blob/6ed3edb41b547e3fa0e4859a515911b88d1379e8/base/doom/items.edf#L132-L286
+
+    locknumber 0 none
+    locknumber 1 "red card"
+    locknumber 2 "blue card"
+    locknumber 3 "yellow card"
+    locknumber 4 "red skull"
+    locknumber 5 "blue skull"
+    locknumber 6 "yellow skull"
+    locknumber 129 "red card or skull"
+    locknumber 130 "blue card or skull"
+    locknumber 131 "yellow card or skull"
+    locknumber 132 "red card or skull"
+    locknumber 133 "blue card or skull"
+    locknumber 134 "yellow card or skull"
+    locknumber 229 "three keys of different colours"
+    locknumber 101 "all six keys"
+endif
+if $BASE_GAME is heretic
+# https://github.com/team-eternity/eternity/blob/6ed3edb41b547e3fa0e4859a515911b88d1379e8/base/heretic/items.edf#L110-L194
+
+    locknumber 0 none
+    locknumber 1 "green key"
+    locknumber 2 "blue key"
+    locknumber 3 "yellow key"
+    locknumber 129 "green key"
+    locknumber 130 "blue key"
+    locknumber 131 "yellow key"
+    locknumber 229 "all three keys"
+    locknumber 101 "all three keys"
+endif
+
 special   0 - "NOTHING"
 
 argtype change 0 nothing

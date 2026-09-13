@@ -552,6 +552,8 @@ static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &confi
 			LD->lineids.insert(tag);
 		});
 	}
+	else if(field.Match("locknumber"))
+		LD->locknumber = value.DecodeInt();
 
 	else if (field.Match("blocking"))
 		LD->flags |= MLF_Blocking;
@@ -986,6 +988,9 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 		}
 		if(!moreIDsString.empty())
 			lump->Printf("moreids = \"%s\";\n", moreIDsString.c_str());
+
+		if (ld->locknumber)
+			lump->Printf("locknumber = %d;\n", ld->locknumber);
 
 		// linedef flags
 		WrFlag(lump, ld->flags, "blocking",      MLF_Blocking);

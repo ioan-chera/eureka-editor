@@ -103,6 +103,7 @@ static void ChecksumLineDef(crc32_c &crc, const LineDef *L, const Document &doc)
 	crc += L->arg5;
 	for(int lineid : L->lineids)
 		crc += lineid;
+	crc += L->locknumber;
 
 	ChecksumVertex(crc, &doc.getStart(*L));
 	ChecksumVertex(crc, &doc.getEnd(*L));

@@ -597,6 +597,8 @@ static bool parseArg(const char *text, SpecialArg &arg)
         arg.type = SpecialArgType::tid;
     else if(!strncmp(type, "po", typeLength))
         arg.type = SpecialArgType::po;
+	else if(!strncmp(type, "lock", typeLength))
+		arg.type = SpecialArgType::lock;
     else
 	{
         arg.type = SpecialArgType::custom;
@@ -934,12 +936,22 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 	else if(y_stricmp(argv[0], "udmfline") == 0)
 	{
 		if(nargs < 1)
-			pst->fail(bad_arg_count_fail, argv[0], 2);
+			pst->fail(bad_arg_count_fail, argv[0], 1);
 
 		int n = udmf_line_fromString(argv[1]);
 		if(!n)
 			pst->fail("invalid UDMF line feature \"%s\"", argv[1]);
 		config.udmf_line_fields |= n;
+	}
+	else if(y_stricmp(argv[0], "locknumber") == 0)
+	{
+		if(nargs < 2)
+			pst->fail(bad_arg_count_fail, argv[0], 1);
+
+		config.key_types.push_back({
+			.id = atoi(argv[1]),
+			.label = argv[2],
+		});
 	}
 	else if(y_stricmp(argv[0], "gensector") == 0)
 	{

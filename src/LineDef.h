@@ -43,6 +43,7 @@ public:
 	int arg5 = 0;
 
 	std::set<int> lineids;
+	int locknumber;
 
 public:
 	bool TouchesVertex(int v_num) const
