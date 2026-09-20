@@ -232,27 +232,21 @@ TEST_F(MGameFixture, ParseDefinitionFileLineFlags)
 	ASSERT_EQ(config.line_flags.size(), 6);
 
 	ASSERT_EQ(config.line_flags[0].label, "impassable");
-	ASSERT_FALSE(config.line_flags[0].isUDMF);
 	ASSERT_EQ(config.line_flags[0].value, 1);
 
 	ASSERT_EQ(config.line_flags[1].label, "two-sided");
-	ASSERT_FALSE(config.line_flags[1].isUDMF);
 	ASSERT_EQ(config.line_flags[1].value, 2);
 
 	ASSERT_EQ(config.line_flags[2].label, "see-through");
-	ASSERT_TRUE(config.line_flags[2].isUDMF);
 	ASSERT_EQ(config.line_flags[2].value, MLF_UDMF_translucent);
 
 	ASSERT_EQ(config.line_flags[3].label, "passthru");
-	ASSERT_FALSE(config.line_flags[3].isUDMF);
 	ASSERT_EQ(config.line_flags[3].value, 4);
 
 	ASSERT_EQ(config.line_flags[4].label, "");
-	ASSERT_FALSE(config.line_flags[4].isUDMF);
 	ASSERT_EQ(config.line_flags[4].value, 8);
 
 	ASSERT_EQ(config.line_flags[5].label, "translucent");
-	ASSERT_FALSE(config.line_flags[5].isUDMF);
 	ASSERT_EQ(config.line_flags[5].value, 16);
 }
 

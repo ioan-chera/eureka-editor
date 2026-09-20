@@ -513,6 +513,7 @@ static void testMapOnWindows(const Instance &inst, const fs::path& portPath)
 }
 #else
 
+#ifdef __APPLE__
 static void testMapOnMacBundle(const Instance &inst, const fs::path& portPath)
 {
 	std::vector<SString> args;
@@ -544,6 +545,7 @@ static void testMapOnMacBundle(const Instance &inst, const fs::path& portPath)
 		}, context);
 	});
 }
+#endif
 
 static void testMapOnPOSIX(const Instance &inst, const fs::path& portPath)
 {
@@ -677,9 +679,11 @@ void Instance::CMD_TestMap()
 #ifdef _WIN32
 		testMapOnWindows(*this, *info);
 #else
+#ifdef __APPLE__
 		if(isMacOSAppBundle(*info))
 			testMapOnMacBundle(*this, *info);
 		else
+#endif
 			testMapOnPOSIX(*this, *info);
 #endif
 		if(main_win)

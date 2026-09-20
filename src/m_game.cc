@@ -898,20 +898,6 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 		flag.label = argv[1];
 		char *endptr = nullptr;
 		flag.value = (int)strtol(argv[2], &endptr, 0);
-		if(endptr && safe_isalnum(*endptr))
-		{
-			flag.isUDMF = true;
-			bool found = false;
-			for(const UDMFLineStringMapping *mapping = udmfLineStringMapping; mapping->name; ++mapping)
-				if(!y_stricmp(argv[2], mapping->name))
-				{
-					flag.value = mapping->value;
-					found = true;
-					break;
-				}
-			if(!found)
-				pst->fail("invalid UDMF line flag \"%s\"", argv[2]);
-		}
 		flag.pairIndex = -1;
 		// Optional: pair <index>
 		if(nargs >= 4 && !y_stricmp(argv[3], "pair"))
@@ -926,7 +912,7 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 		bool foundExisting = false;
 		for(lineflag_t &existingflag : config.line_flags)
 		{
-			if(existingflag.value == flag.value && existingflag.isUDMF == flag.isUDMF)
+			if(existingflag.value == flag.value)
 			{
 				existingflag = flag;
 				foundExisting = true;

@@ -81,11 +81,6 @@ if $MAP_FORMAT not DOOM
   lineflag "impassable"  0x0001
   lineflag "block mons"  0x0002
   lineflag "sound block" 0x0040
-  lineflag ""             translucent pair 0
-  lineflag "translucency" transparent pair 1
-  lineflag "jump over"    jumpover
-  lineflag "block flyers" blockfloaters
-  lineflag "pass thru"    passuse
   lineflag "mons activate" 0x2000
   lineflag "block players" 0x4000
   lineflag "block all"     0x8000

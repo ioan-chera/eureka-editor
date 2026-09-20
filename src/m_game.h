@@ -195,7 +195,6 @@ struct thingflag_t
 struct lineflag_t
 {
 	SString label;
-	bool isUDMF = false;
 	int value = 0;
 	int pairIndex = -1; // -1 normal, 0/1 for paired mini-checkboxes within same slot
 };

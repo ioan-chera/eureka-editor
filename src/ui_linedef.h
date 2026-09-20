@@ -118,19 +118,14 @@ public:
 	}
 
 private:
-	struct CompoundFlags
-	{
-		int classic;
-		unsigned udmf;
-	};
 
 	int getActivationCount() const;
 	const char *getActivationMenuString() const;
 
 	void CalcLength();
 
-	CompoundFlags CalcFlags() const;
-	void FlagsFromInt(int flags, unsigned udmfflags);
+	int CalcFlags() const;
+	void FlagsFromInt(int flags);
 
 	void CB_Copy(int uiparts);
 	void CB_Paste(int uiparts, StringID new_tex);
