@@ -462,7 +462,12 @@ void UI_MainWindow::BrowsedItem(::BrowserMode kind, int number, const char *name
 
 void UI_MainWindow::Maximize()
 {
-#if defined(WIN32)
+#if FL_API_VERSION >= 10400
+	// FLTK 1.4+ handles this natively on every backend (including Wayland,
+	// where fl_display is not an X11 Display and Xlib calls would crash).
+	maximize();
+
+#elif defined(WIN32)
 	HWND hWnd = fl_xid(this);
 
 	ShowWindow(hWnd, SW_MAXIMIZE);
