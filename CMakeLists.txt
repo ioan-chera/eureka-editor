@@ -159,9 +159,10 @@ endif()
 
 # Currently, installing via CMake is only supported on GNU/Linux and similar systems
 if(UNIX AND NOT APPLE)  # Linux
-    set(eureka_install_dir "${CMAKE_INSTALL_PREFIX}/share/eureka")
+    include(GNUInstallDirs)
+    set(eureka_install_dir "${CMAKE_INSTALL_DATADIR}/eureka")
     install(TARGETS eureka
-            RUNTIME DESTINATION "${BIN_DIR}"
+            RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
     )
     install(DIRECTORY games DESTINATION "${eureka_install_dir}"
             PATTERN "freedoom.ugh" EXCLUDE)
