@@ -139,9 +139,6 @@ else()
 endif()
 
 add_subdirectory(src)
-if(UNIX AND NOT APPLE)  # Linux
-    target_include_directories(eurekasrc PRIVATE /usr/include/cairo)
-endif()
 if(APPLE)
     target_link_libraries(eurekasrc PRIVATE eurekamac)
     target_link_libraries(eurekamac PRIVATE eurekasrc)
@@ -173,11 +170,10 @@ if(UNIX AND NOT APPLE)  # Linux
                   operations.cfg
             DESTINATION "${eureka_install_dir}"
     )
-    # The full-install sequence is here
-    install(CODE "execute_process(
-        COMMAND xdg-desktop-menu install --novendor ${CMAKE_CURRENT_SOURCE_DIR}/misc/eureka.desktop
-        COMMAND xdg-icon-resource install --novendor --size 32 ${CMAKE_CURRENT_SOURCE_DIR}/misc/eureka.xpm
-    )")
+    # Desktop integration: install the menu entry and icon as plain files so
+    # that DESTDIR and CMAKE_INSTALL_PREFIX are respected
+    install(FILES misc/eureka.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+    install(FILES misc/eureka.xpm DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/32x32/apps")
 
     # uninstall target
     if(NOT TARGET uninstall)

@@ -285,6 +285,20 @@ else()
     set(LOCAL_FLTK_LIBS fltk fltk_gl fltk_images)
 endif()
 
+# A system FLTK built with Cairo support includes <cairo.h> from its public
+# headers (FL/Fl_Cairo.H), so Cairo's include directories are needed then
+if(USE_SYSTEM_FLTK AND UNIX AND NOT APPLE)
+    find_package(PkgConfig QUIET)
+    if(PKG_CONFIG_FOUND)
+        pkg_check_modules(CAIRO QUIET cairo)
+    endif()
+    if(CAIRO_FOUND)
+        target_include_directories(eurekasrc PUBLIC ${CAIRO_INCLUDE_DIRS})
+    else()
+        message(STATUS "Cairo not found via pkg-config; needed only if the system FLTK was built with Cairo")
+    endif()
+endif()
+
 target_include_directories(
     eurekasrc
     PUBLIC
