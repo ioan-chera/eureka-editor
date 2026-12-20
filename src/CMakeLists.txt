@@ -242,10 +242,12 @@ endif()
 option(USE_SYSTEM_FLTK "Use system FLTK instead of locally-fetched source")
 if(USE_SYSTEM_FLTK)
     message(STATUS "Using system FLTK.")
-    # Eureka needs FLTK 1.4. CMake's FindFLTK module only knows the 1.3 layout,
-    # and FLTK's own package config is unusable on some distros (Fedora's
-    # references static libraries shipped in a separate package), so locate
-    # the libraries directly and check the version from the headers.
+    # Eureka needs FLTK 1.4.5 or newer: earlier versions have a rare menu bug
+    # that can crash the application (the fetched fork carries a fix for it).
+    # CMake's FindFLTK module only knows the 1.3 layout, and FLTK's own package
+    # config is unusable on some distros (Fedora's references static libraries
+    # shipped in a separate package), so locate the libraries directly and
+    # check the version from the headers.
     find_path(FLTK_INCLUDE_DIR FL/Fl.H)
     if(NOT FLTK_INCLUDE_DIR)
         message(FATAL_ERROR "USE_SYSTEM_FLTK: FLTK headers (FL/Fl.H) not found")
@@ -257,8 +259,8 @@ if(USE_SYSTEM_FLTK)
                fltk_${part} "${fltk_version_lines}")
     endforeach()
     set(FLTK_VERSION "${fltk_MAJOR}.${fltk_MINOR}.${fltk_PATCH}")
-    if(FLTK_VERSION VERSION_LESS 1.4)
-        message(FATAL_ERROR "USE_SYSTEM_FLTK: FLTK 1.4 or newer is required, "
+    if(FLTK_VERSION VERSION_LESS 1.4.5)
+        message(FATAL_ERROR "USE_SYSTEM_FLTK: FLTK 1.4.5 or newer is required, "
                 "found ${FLTK_VERSION} in ${FLTK_INCLUDE_DIR}")
     endif()
 
@@ -275,6 +277,8 @@ else()
     message(STATUS "Using fetch-content FLTK for portability.")
     include(FetchContent)
 
+    # Fork of FLTK 1.4.4 with a fix for a rare menu crash; upstream FLTK has
+    # the fix from 1.4.5 on, which is why USE_SYSTEM_FLTK requires 1.4.5
     FetchContent_Declare(
         FLTK
         GIT_REPOSITORY https://github.com/ioan-chera/fltk.git
