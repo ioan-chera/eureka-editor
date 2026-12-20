@@ -242,11 +242,35 @@ endif()
 option(USE_SYSTEM_FLTK "Use system FLTK instead of locally-fetched source")
 if(USE_SYSTEM_FLTK)
     message(STATUS "Using system FLTK.")
-    find_package(FLTK REQUIRED)
-    message(VERBOSE "Found FLTK_INCLUDE_DIR ${FLTK_INCLUDE_DIR}")
-    message(VERBOSE "Found FLTK_LIBRARIES ${FLTK_LIBRARIES}")
-    message(VERBOSE "Found FLTK_FLUID_EXECUTABLE ${FLTK_FLUID_EXECUTABLE}")
-    set(LOCAL_FLTK_INSTALL_LIBS X11)    # Extra libraries needed with 1.3
+    # Eureka needs FLTK 1.4. CMake's FindFLTK module only knows the 1.3 layout,
+    # and FLTK's own package config is unusable on some distros (Fedora's
+    # references static libraries shipped in a separate package), so locate
+    # the libraries directly and check the version from the headers.
+    find_path(FLTK_INCLUDE_DIR FL/Fl.H)
+    if(NOT FLTK_INCLUDE_DIR)
+        message(FATAL_ERROR "USE_SYSTEM_FLTK: FLTK headers (FL/Fl.H) not found")
+    endif()
+    file(STRINGS "${FLTK_INCLUDE_DIR}/FL/Enumerations.H" fltk_version_lines
+         REGEX "^#define FL_(MAJOR|MINOR|PATCH)_VERSION[ \t]+[0-9]+")
+    foreach(part MAJOR MINOR PATCH)
+        string(REGEX REPLACE ".*#define FL_${part}_VERSION[ \t]+([0-9]+).*" "\\1"
+               fltk_${part} "${fltk_version_lines}")
+    endforeach()
+    set(FLTK_VERSION "${fltk_MAJOR}.${fltk_MINOR}.${fltk_PATCH}")
+    if(FLTK_VERSION VERSION_LESS 1.4)
+        message(FATAL_ERROR "USE_SYSTEM_FLTK: FLTK 1.4 or newer is required, "
+                "found ${FLTK_VERSION} in ${FLTK_INCLUDE_DIR}")
+    endif()
+
+    foreach(lib fltk fltk_gl fltk_images)
+        string(TOUPPER "${lib}" var)
+        find_library(${var}_LIBRARY ${lib})
+        if(NOT ${var}_LIBRARY)
+            message(FATAL_ERROR "USE_SYSTEM_FLTK: library ${lib} not found")
+        endif()
+        list(APPEND LOCAL_FLTK_LIBS "${${var}_LIBRARY}")
+    endforeach()
+    message(STATUS "Found FLTK ${FLTK_VERSION}: ${LOCAL_FLTK_LIBS}")
 else()
     message(STATUS "Using fetch-content FLTK for portability.")
     include(FetchContent)
@@ -258,6 +282,7 @@ else()
         EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(FLTK)
+    set(LOCAL_FLTK_LIBS fltk fltk_gl fltk_images)
 endif()
 
 target_include_directories(
@@ -270,7 +295,7 @@ target_include_directories(
 target_link_libraries(
     eurekasrc
     PRIVATE
-    fltk fltk_gl fltk_images ${LOCAL_FLTK_INSTALL_LIBS}
+    ${LOCAL_FLTK_LIBS}
 )
 
 if(APPLE)
@@ -293,6 +318,7 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(
         eurekasrc
         PUBLIC
+        ${X11_X11_LIB}  # used directly, not only through FLTK
         ${X11_Xpm_LIB}
         ${ZLIB_LIBRARIES}
         ${JPEG_LIBRARIES}
