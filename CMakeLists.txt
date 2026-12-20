@@ -37,9 +37,7 @@ set_source_files_properties(${resource_common} PROPERTIES MACOSX_PACKAGE_LOCATIO
 # This is the main program. MACOSX_BUNDLE is needed for Mac, dummywin for Windows
 add_executable(eureka MACOSX_BUNDLE ${resource_common} win/dummywin.cpp)
 foreach(dir ${resource_common_dirs})
-    add_path_resource(eureka common)
-    add_path_resource(eureka games)
-    add_path_resource(eureka ports)
+    add_path_resource(eureka ${dir})
 endforeach()
 
 if(WIN32)
