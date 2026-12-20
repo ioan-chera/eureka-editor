@@ -251,10 +251,11 @@ else()
     message(STATUS "Using fetch-content FLTK for portability.")
     include(FetchContent)
 
+    # FLTK 1.4.5 is the first release with the fix for a rare menu crash
     FetchContent_Declare(
         FLTK
-        GIT_REPOSITORY https://github.com/ioan-chera/fltk.git
-        GIT_TAG e0c419c286d0c21910dd46de1680aee6cb7128b9    # branch-1.4-eureka-fix
+        GIT_REPOSITORY https://github.com/fltk/fltk.git
+        GIT_TAG release-1.4.5
         EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(FLTK)
