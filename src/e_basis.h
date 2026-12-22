@@ -37,6 +37,7 @@
 #include "Thing.h"
 #include "Vertex.h"
 #include <memory>
+#include <optional>
 #include <stack>
 #include <variant>
 
@@ -82,11 +83,17 @@ using Field = std::variant<
 	int,
 	int      LineDef::*,
 	unsigned LineDef::*,
+	LineDef::AutoMapStyle LineDef::*,
+	std::set<int> LineDef::*,
+	int Sector::*,
+	StringID Sector::*,
+	std::set<int> Sector::*,
 	int      Thing::*,
 	double   Thing::*,
-	double   Vertex::*
+	double   Vertex::*,
+	std::optional<double> Vertex::*
 >;
-using Value = std::variant<int, unsigned, double>;
+using Value = std::variant<int, StringID, unsigned, LineDef::AutoMapStyle, double, std::optional<double>, std::set<int>>;
 
 // E_BASIS
 
@@ -328,12 +335,19 @@ private:
 	bool changeThing(int thing, int Thing::*field, int value);
 	bool changeThing(int thing, double Thing::*field, double value);
 	bool changeVertex(int vert, double Vertex::*field, double value);
-	bool changeSector(int sec, Sector::IntAddress field, int value);
-	bool changeSector(int sec, Sector::StringIDAddress field, StringID value);
+	bool changeVertex(int vert, std::optional<double> Vertex::*field, std::optional<double> value);
+	bool changeSector(int sec, int Sector::*field, int value);
+	bool changeSector(int sec, StringID Sector::*field, StringID value);
+	bool changeSector(int sec, std::set<int> Sector::*field, const std::set<int> &value);
+	bool changeSector(int sec, std::set<int> Sector::*field, std::set<int> &&value);
 	bool changeSidedef(int side, SideDef::IntAddress field, int value);
 	bool changeSidedef(int side, SideDef::StringIDAddress field, StringID value);
 	bool changeLinedef(int line, int LineDef::*field, int value);
+	bool changeLinedef(int line, LineDef::AutoMapStyle LineDef::*field,
+					   LineDef::AutoMapStyle value);
 	bool changeLinedef(int line, unsigned LineDef::*field, unsigned value);
+	bool changeLinedef(int line, std::set<int> LineDef::*field, const std::set<int> &value);
+	bool changeLinedef(int line, std::set<int> LineDef::*field, std::set<int> &&value);
 	void changeLump(LumpType lumpType, std::vector<byte> &&newData);
 	void del(ObjType type, int objnum);
 	void end();
@@ -401,13 +415,20 @@ public:
 		return basis.changeVertex(vert, field, value);
 	}
 
-	bool changeSector(int sec, Sector::IntAddress field, int value)
+	bool changeVertex(int vert, std::optional<double> Vertex::*field, std::optional<double> value)
+	{
+		return basis.changeVertex(vert, field, value);
+	}
+
+	template <typename T>
+	bool changeSector(int sec, T Sector::*field, const T &value)
 	{
 		return basis.changeSector(sec, field, value);
 	}
-	bool changeSector(int sec, Sector::StringIDAddress field, StringID value)
+	template <typename T>
+	bool changeSector(int sec, T Sector::*field, T &&value)
 	{
-		return basis.changeSector(sec, field, value);
+		return basis.changeSector(sec, field, std::move(value));
 	}
 
 	bool changeSidedef(int side, SideDef::IntAddress field, int value)
@@ -420,9 +441,14 @@ public:
 	}
 
 	template<typename T>
-	bool changeLinedef(int line, T LineDef::*field, T value)
+	bool changeLinedef(int line, T LineDef::*field, const T &value)
 	{
 		return basis.changeLinedef(line, field, value);
+	}
+	template<typename T>
+	bool changeLinedef(int line, T LineDef::*field, T &&value)
+	{
+		return basis.changeLinedef(line, field, std::move(value));
 	}
 
 	void changeLump(LumpType lumpType, std::vector<byte> &&newData)

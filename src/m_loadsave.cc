@@ -34,6 +34,7 @@
 #include "e_basis.h"
 #include "e_checks.h"
 #include "e_main.h"  // CalculateLevelBounds()
+#include "e_things.h"
 #include "LineDef.h"
 #include "m_config.h"
 #include "m_files.h"
@@ -265,8 +266,7 @@ void Instance::CMD_NewProject()
 
 		LoadingData loading = loaded;
 		updateLoading(*result, loading);
-		newres = loadResources(loading, wad);
-
+		newres = loadResources(loading, "", wad);
 
 		// determine map name (same as first level in the IWAD)
 		SString map_name = "MAP01";
@@ -501,7 +501,9 @@ void Document::LoadSectors(int loading_level, const Wad_file *load_wad)
 
 		sec->light = LE_U16(raw.light);
 		sec->type  = LE_U16(raw.type);
-		sec->tag   = LE_S16(raw.tag);
+		sec->tags   = std::set<int>{LE_S16(raw.tag)};
+		if(sec->tags.contains(0))
+			sec->tags.clear();
 
 		sectors.push_back(std::move(sec));
 	}
@@ -575,7 +577,7 @@ void Document::ValidateSidedefRefs(LineDef & ld, int num, const ConfigData &conf
 void Document::ValidateVertexRefs(LineDef &ld, int num, BadCount &bad)
 {
 	if (ld.start >= numVertices() || ld.end >= numVertices() ||
-	    ld.start == ld.end)
+	    ld.start == ld.end || ld.start < 0 || ld.end < 0)
 	{
 		gLog.printf("WARNING: linedef #%d has invalid vertices (%d -> %d)\n",
 		          num, ld.start, ld.end);
@@ -593,7 +595,7 @@ void Document::ValidateVertexRefs(LineDef &ld, int num, BadCount &bad)
 
 void Document::ValidateSectorRef(SideDef &sd, int num, const ConfigData &config, BadCount &bad)
 {
-	if (sd.sector >= numSectors())
+	if (sd.sector >= numSectors() || sd.sector < 0)
 	{
 		gLog.printf("WARNING: sidedef #%d has invalid sector (%d)\n",
 		          num, sd.sector);
@@ -667,6 +669,7 @@ void Document::LoadThings(int loading_level, const Wad_file *load_wad)
 		th->angle   = LE_U16(raw.angle);
 		th->type    = LE_U16(raw.type);
 		th->options = LE_U16(raw.options);
+		E_AddUDMFSkillsNewThing(*th);
 
 		things.push_back(std::move(th));
 	}
@@ -705,6 +708,7 @@ void Document::LoadThings_Hexen(int loading_level, const Wad_file *load_wad)
 		th->angle = LE_U16(raw.angle);
 		th->type = LE_U16(raw.type);
 		th->options = LE_U16(raw.options);
+		E_AddUDMFSkillsNewThing(*th);
 
 		th->special = raw.special;
 		th->arg1 = raw.args[0];
@@ -1137,7 +1141,7 @@ void OpenFileMap(const fs::path &filename, const SString &map_namem) noexcept(fa
 
 	// These 2 may throw, but it's safe here
 	NewDocument newdoc = gInstance->openDocument(loading, *wad, lev_num);
-	NewResources newres = loadResources(newdoc.loading, gInstance->wad);
+	NewResources newres = loadResources(newdoc.loading, filename, gInstance->wad);
 
 	gInstance->level = std::move(newdoc.doc);
 	gInstance->conf = std::move(newres.config);
@@ -1223,7 +1227,7 @@ void Instance::CMD_OpenMap()
 		NewResources newres = {};
 		try
 		{
-			newres = loadResources(newdoc.loading, this->wad);
+			newres = loadResources(newdoc.loading, wad->PathName(), this->wad);
 		}
 		catch (const std::runtime_error& e)
 		{
@@ -1474,7 +1478,10 @@ void Document::SaveSectors(Wad_file &wad) const
 
 		raw.light = LE_U16(sec->light);
 		raw.type  = LE_U16(sec->type);
-		raw.tag   = LE_U16(sec->tag);
+		if(sec->tags.empty())
+			raw.tag = 0;
+		else
+			raw.tag   = LE_U16(*sec->tags.begin());
 
 		lump.Write(&raw, sizeof(raw));
 	}

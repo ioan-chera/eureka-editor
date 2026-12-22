@@ -28,6 +28,7 @@
 #include "Instance.h"
 #include "m_parse.h"
 #include "m_streams.h"
+#include "w_rawdef.h"
 #include <assert.h>
 
 #define MAX_TOKENS  30   /* tokens per line */
@@ -363,6 +364,8 @@ static const FeatureMapping skFeatureMappings[] =
 	MAPPING(extra_floors),
 	MAPPING(slopes),
 	MAPPING(player_use_passthru_activation),
+	MAPPING(udmf_more_ids),
+	MAPPING(udmf_vertex_slopes),
 #undef MAPPING
 };
 
@@ -491,6 +494,22 @@ void readConfiguration(std::unordered_map<SString, SString> &parse_vars,
 						  folder, prettyname);
 }
 
+int udmf_line_fromString(const char *string)
+{
+#define CHECK(a) if(!y_stricmp(string, #a)) return udmf_line_ ## a;
+	CHECK(anycross);
+	CHECK(automapstyle);
+	CHECK(checkswitchrange);
+	CHECK(firstsideonly);
+	CHECK(locknumber);
+	CHECK(monsteractivate);
+	CHECK(playeruseback);
+	CHECK(revealed);
+	CHECK(walking);
+	return 0;
+#undef CHECK
+}
+
 #define MAX_INCLUDE_LEVEL  10
 
 //
@@ -581,6 +600,8 @@ static bool parseArg(const char *text, SpecialArg &arg)
         arg.type = SpecialArgType::tid;
     else if(!strncmp(type, "po", typeLength))
         arg.type = SpecialArgType::po;
+	else if(!strncmp(type, "lock", typeLength))
+		arg.type = SpecialArgType::lock;
     else
 	{
         arg.type = SpecialArgType::custom;
@@ -646,7 +667,7 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 		if (nargs < 2)
 			pst->fail(bad_arg_count_fail, argv[0], 2);
 
-		ParseColorDef(config, pst->argv + 1, nargs);
+		ParseColorDef(config, pst->argv + 1, nargs - 1);
 	}
 	else if (y_stricmp(argv[0], "feature") == 0)
 	{
@@ -835,7 +856,24 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 			flag.defaultSet = thingflag_t::DefaultMode::onOpposite;
 		else
 			pst->fail("invalid default setting \"%s\", expected off, on or on-opposite", argv[4]);
-		flag.value = (int)strtol(argv[5], nullptr, 0);
+		char *endptr = nullptr;
+		flag.value = (int)strtol(argv[5], &endptr, 0);
+		if(endptr && safe_isalnum(*endptr))
+		{
+			flag.isUDMF = true;
+			bool found = false;
+			for(const UDMFThingStringMapping *mapping = udmfThingStringMapping; mapping->name; ++mapping)
+			{
+				if(!y_stricmp(argv[5], mapping->name))
+				{
+					flag.value = mapping->value;
+					found = true;
+					break;
+				}
+			}
+			if(!found)
+				pst->fail("invalid UDMF thing flag \"%s\"", argv[5]);
+		}
 
 		// Check if we already have one in the same location, and replace it if so (needed for
 		// ports like BOOM which overwrite vanilla flags)
@@ -858,7 +896,8 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 
 		lineflag_t flag = {};
 		flag.label = argv[1];
-		flag.value = (int)strtol(argv[2], nullptr, 0);
+		char *endptr = nullptr;
+		flag.value = (int)strtol(argv[2], &endptr, 0);
 		flag.pairIndex = -1;
 		// Optional: pair <index>
 		if(nargs >= 4 && !y_stricmp(argv[3], "pair"))
@@ -883,7 +922,26 @@ static void M_ParseNormalLine(parser_state_c *pst, ConfigData &config)
 		if(!foundExisting)
 			config.line_flags.push_back(flag);
 	}
+	else if(y_stricmp(argv[0], "udmfline") == 0)
+	{
+		if(nargs < 1)
+			pst->fail(bad_arg_count_fail, argv[0], 1);
 
+		int n = udmf_line_fromString(argv[1]);
+		if(!n)
+			pst->fail("invalid UDMF line feature \"%s\"", argv[1]);
+		config.udmf_line_fields |= n;
+	}
+	else if(y_stricmp(argv[0], "locknumber") == 0)
+	{
+		if(nargs < 2)
+			pst->fail(bad_arg_count_fail, argv[0], 1);
+
+		config.key_types.push_back({
+			.id = atoi(argv[1]),
+			.label = argv[2],
+		});
+	}
 	else if(y_stricmp(argv[0], "gensector") == 0)
 	{
 		if(nargs < 2)

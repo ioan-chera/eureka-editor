@@ -52,7 +52,7 @@ public:
 	}
 
 	void sidedefsUnpack(bool is_after_load) const;
-	void tagsApplyNewValue(int new_tag);
+	void tagsApplyNewValue(const std::set<int> &tags, bool add);
 	void tagsUsedRange(int *min_tag, int *max_tag) const;
 
 private:

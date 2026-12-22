@@ -46,9 +46,11 @@ endif
 if $MAP_FORMAT not DOOM
   # Need to clear from base game, since ZDoom has its full common set of flags
   clear thingflags
+  thingflag -1 0 easiest on skill1
   thingflag 0 0 easy    on  0x0001
   thingflag 1 0 medium  on  0x0002
   thingflag 2 0 hard    on  0x0004
+  thingflag 3 0 hardest on  skill5
   thingflag 0 1 sp      on  0x0100
   thingflag 1 1 coop    on  0x0200
   thingflag 2 1 dm      on  0x0400
@@ -72,16 +74,94 @@ if $MAP_FORMAT not DOOM
   thingflag 5 2 alt-vis off 0x1000
 
   clear lineflags
+  feature pass_through  0
   lineflag "two sided"   0x0004
   lineflag "upper unpeg" 0x0008
   lineflag "lower unpeg" 0x0010
   lineflag "impassable"  0x0001
   lineflag "block mons"  0x0002
   lineflag "sound block" 0x0040
-
   lineflag "mons activate" 0x2000
   lineflag "block players" 0x4000
   lineflag "block all"     0x8000
+
+  udmfline anycross
+  udmfline automapstyle
+  udmfline checkswitchrange
+  udmfline firstsideonly
+  udmfline locknumber
+  udmfline monsteractivate
+  udmfline playeruseback
+  udmfline revealed
+  udmfline walking
+
+  # https://zdoom.org/wiki/Key_types
+  if $BASE_GAME is doom doom2
+
+    locknumber 0 none
+    locknumber 1 "red card"
+    locknumber 2 "blue card"
+    locknumber 3 "yellow card"
+    locknumber 4 "red skull"
+    locknumber 5 "blue skull"
+    locknumber 6 "yellow skull"
+    locknumber 100 "any key"
+    locknumber 101 "all six keys"
+    locknumber 129 "red card, skull or green prism"
+    locknumber 130 "blue card, skull or prism"
+    locknumber 131 "yellow card, skull or prism"
+    locknumber 132 "red card or skull"
+    locknumber 133 "blue card or skull"
+    locknumber 134 "yellow card or skull"
+    locknumber 229 "three keys of different colours"
+  endif
+  if $BASE_GAME is heretic
+    locknumber 0 none
+    locknumber 1 "green prism"
+    locknumber 2 "blue prism"
+    locknumber 3 "yellow prism"
+    locknumber 100 "any key"
+    locknumber 101 "all three keys"
+  endif
+  if $BASE_GAME is hexen
+    # inherit the base from Hexen and add the following
+    locknumber 100 "any key"
+    locknumber 101 "all eleven keys"
+  endif
+  if $BASE_GAME is strife
+    locknumber 0 none
+    locknumber 1 "base key"
+    locknumber 2 "governor's key"
+    locknumber 3 passcard
+    locknumber 4 "ID badge"
+    locknumber 5 "prison key"
+    locknumber 6 "severed hand"
+    locknumber 7 "power 1 key"
+    locknumber 8 "power 2 key"
+    locknumber 9 "power 3 key"
+    locknumber 10 "gold key"
+    locknumber 11 "ID card"
+    locknumber 12 "silver key"
+    locknumber 13 "oracle key"
+    locknumber 14 "military ID"
+    locknumber 15 "Order key"
+    locknumber 16 "warehouse key"
+    locknumber 17 "brass key"
+    locknumber 18 "red crystal key"
+    locknumber 19 "blue crystal key"
+    locknumber 20 "chapel key"
+    locknumber 21 "catacomb key"
+    locknumber 22 "security key"
+    locknumber 23 "core key"
+    locknumber 24 "Mauler key"
+    locknumber 25 "factory key"
+    locknumber 26 "mine key"
+    locknumber 27 "'NewKey5'"
+    locknumber 50 "prison pass"
+    locknumber 51 "Oracle pass"
+    locknumber 100 "any key"
+    locknumber 103 "require retail version"
+  endif
 endif
 
 map_formats DOOM HEXEN UDMF
@@ -98,7 +178,8 @@ feature mix_textures_flats 1
 feature neg_patch_offsets 1
 feature extra_floors 7
 feature slopes 28
-
+feature udmf_more_ids 1
+feature udmf_vertex_slopes 1
 
 #---- ZDOOM THINGS ------------
 
@@ -286,7 +367,7 @@ special 276 c "Ceiling_Stop"                 :tag
 special 280 c "Ceiling_MoveToValueAndCrush"  :tag :speed height crush crush_mode
 
 # Doors
-special  14 d "Door_Animated"         :tag  :speed  :delay  lock
+special  14 d "Door_Animated"         :tag  :speed  :delay  :lock
 special 274 d "Door_AnimatedClose"    :tag  :speed
 
 
@@ -555,7 +636,7 @@ special 209 r "Transfer_Heights"       :tag  flags:transfer
 specialHandling 209 fakeHeights
 
 # Scripting
-special 158 k "FraggleScript"           script  front_only?  lock  remote_msg?
+special 158 k "FraggleScript"           script  front_only?  :lock  remote_msg?
 
 argtype generic_door 0 Normal
 argtype generic_door 1 "STAY OPEN"
@@ -563,7 +644,7 @@ argtype generic_door 2 "Close+Open"
 argtype generic_door 3 "Closes"
 
 # Boom Compatibility
-special 202 d "Generic_Door"           :tag  :speed  door_kind:generic_door  delay  lock
+special 202 d "Generic_Door"           :tag  :speed  door_kind:generic_door  delay  :lock
 special 284 c "Generic_CrusherDist"    :tag  down_speed:speed  up_speed:speed  silent?  damage
 
 argtype player_property 0 frozen

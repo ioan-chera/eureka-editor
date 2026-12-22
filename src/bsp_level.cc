@@ -544,7 +544,7 @@ void LevelData::PutBlockmap()
 //
 void LevelData::Reject::Init(const Document &doc)
 {
-	rej_total_size = (doc.numSectors() * doc.numSectors() + 7) / 8;
+	rej_total_size = ((size_t)(unsigned)doc.numSectors() * (size_t)(unsigned)doc.numSectors() + 7) / 8;
 
 	rej_matrix = new uint8_t[rej_total_size];
 	memset(rej_matrix, 0, rej_total_size);
@@ -656,7 +656,7 @@ void LevelData::Reject_WriteLump() const
 {
 	Lump_c &lump = CreateLevelLump("REJECT");
 
-	lump.Write(rej.rej_matrix, rej.rej_total_size);
+	lump.Write(rej.rej_matrix, (int)rej.rej_total_size);
 }
 
 
@@ -1833,6 +1833,12 @@ void LevelData::LoadLevel()
 
 	GetVertices();
 
+	enum
+	{
+		PRECMIN = 900,
+		PRECMAX = 1000,
+	};
+
 	for(auto &L : doc.linedefs)
 	{
 		if (L->right >= 0 || L->left >= 0)
@@ -1841,10 +1847,20 @@ void LevelData::LoadLevel()
 		// init some fake flags
 		L->flags &= ~(MLF_IS_PRECIOUS | MLF_IS_OVERLAP);
 
-		int preciousTag = format == MapFormat::udmf ? L->lineid : L->arg1;
-
-		if (preciousTag >= 900 && preciousTag < 1000)
-			L->flags |= MLF_IS_PRECIOUS;
+		if(format == MapFormat::udmf)
+		{
+			for(int lineid : L->lineids)
+				if(lineid >= PRECMIN && lineid < PRECMAX)
+				{
+					L->flags |= MLF_IS_PRECIOUS;
+					break;
+				}
+		}
+		else
+		{
+			if (L->arg1 >= PRECMIN && L->arg1 < PRECMAX)
+				L->flags |= MLF_IS_PRECIOUS;
+		}
 	}
 
 	PrintDetail("Loaded %d vertices, %d sectors, %d sides, %d lines, %d things\n",

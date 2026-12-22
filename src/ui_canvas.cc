@@ -681,7 +681,10 @@ void UI_Canvas::DrawVertices()
 {
 	const int r = vertex_radius(inst.grid.getScale());
 
-	RenderColor(FL_GREEN);
+	const bool vertexSlopes = inst.loaded.levelFormat == MapFormat::udmf &&
+			inst.conf.features.udmf_vertex_slopes;
+	if(!vertexSlopes)
+		RenderColor(FL_GREEN);
 
 	for (const auto &vertex : inst.level.vertices)
 	{
@@ -690,6 +693,13 @@ void UI_Canvas::DrawVertices()
 
 		if (Vis(x, y, r))
 		{
+			if(vertexSlopes)
+			{
+				if(vertex->zfloor || vertex->zceiling)
+					RenderColor(FL_MAGENTA);
+				else
+					RenderColor(FL_GREEN);
+			}
 			DrawVertex(x, y, r);
 		}
 	}
@@ -814,14 +824,14 @@ void UI_Canvas::DrawLinedefs()
 					bool have_tag  = false;
 					bool have_type = false;
 
-					if (inst.level.sectors[s1]->tag != 0)
+					if (!inst.level.sectors[s1]->tags.empty())
 						have_tag = true;
 					if (inst.level.sectors[s1]->type != 0)
 						have_type = true;
 
 					if (s2 >= 0)
 					{
-						if (inst.level.sectors[s2]->tag != 0)
+						if (!inst.level.sectors[s2]->tags.empty())
 							have_tag = true;
 
 						if (inst.level.sectors[s2]->type != 0)
@@ -1624,13 +1634,13 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
 
         if(info.numtags)
             for (int m = 0 ; m < inst.level.numSectors(); m++)
-                if(inst.level.sectors[m]->tag > 0)
+                if(!inst.level.sectors[m]->tags.empty())
                     for(int i = 0; i < info.numtags; ++i)
-                        if (inst.level.sectors[m]->tag == info.tags[i])
-                        {
-                            DrawHighlight(ObjType::sectors, m);
+						if (inst.level.sectors[m]->tags.contains(info.tags[i]))
+						{
+							DrawHighlight(ObjType::sectors, m);
 							DrawConnection(info.type, info.objnum, ObjType::sectors, m);
-                        }
+						}
         if(info.numtids)
             for(int m = 0; m < inst.level.numThings(); m++)
                 if(inst.level.things[m]->tid > 0)
@@ -1667,20 +1677,20 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
                 else
                 {
                     SpecialTagInfo linfo;
-					int lineid = 0;
+					std::set<int> lineids;
                     if(!getSpecialTagInfo(ObjType::linedefs, m, line.type, &line, inst.conf, linfo)
                        || linfo.selflineid <= 0)
                     {
 						// This is the normal UDMF case: lineid is "id", not from 121
-						if(inst.loaded.levelFormat == MapFormat::udmf && line.lineid >= 1)
-							lineid = line.lineid;
-						else 
+						if(inst.loaded.levelFormat == MapFormat::udmf && !line.lineids.empty())
+							lineids = line.lineids;
+						else
 							continue;
                     }
 					else
-						lineid = linfo.selflineid;
+						lineids.insert(linfo.selflineid);
                     for(int i = 0; i < info.numlineids; ++i)
-                        if(lineid == info.lineids[i])
+                        if(info.lineids[i] > 0 && lineids.contains(info.lineids[i]))
 						{
 							DrawHighlight(ObjType::linedefs, m);
 							DrawConnection(info.type, info.objnum, ObjType::linedefs, m);
@@ -1788,8 +1798,11 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
             }
 			else if(inst.loaded.levelFormat == MapFormat::udmf)
 			{
-				highlightTaggingTriggers(line->lineid, &SpecialTagInfo::lineids,
-                                         &SpecialTagInfo::numlineids, objtype, objnum);
+				for(int tag : line->lineids)
+				{
+					highlightTaggingTriggers(tag, &SpecialTagInfo::lineids,
+											 &SpecialTagInfo::numlineids, objtype, objnum);
+				}
 			}
         }
     }
@@ -1809,8 +1822,12 @@ void UI_Canvas::DrawTagged(ObjType objtype, int objnum, bool thickLines)
     }
 	else if (objtype == ObjType::sectors)
     {
-        highlightTaggingTriggers(inst.level.sectors[objnum]->tag, &SpecialTagInfo::tags,
-                                 &SpecialTagInfo::numtags, objtype, objnum);
+		const auto &sector = inst.level.sectors[objnum];
+		for(int tag : sector->tags)
+		{
+			highlightTaggingTriggers(tag, &SpecialTagInfo::tags, &SpecialTagInfo::numtags, objtype,
+									 objnum);
+		}
     }
 }
 

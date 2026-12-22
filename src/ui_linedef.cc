@@ -46,6 +46,9 @@
 #define MLF_ALL_AUTOMAP  \
 	MLF_Secret | MLF_Mapped | MLF_DontDraw | MLF_XDoom_Translucent
 
+#define DESC_LABEL "Desc: "
+#define TAG_LABEL "Tag: "
+
 enum
 {
 	INSET_TOP = 6,
@@ -69,6 +72,9 @@ enum
 
 	TAG_WIDTH = 64,
 	ARG_WIDTH = 42,
+
+	SPACING_BEFORE_FLAGS = 15,
+	FLAGS_SECTION_HEADER_HEIGHT = 23,
 };
 
 
@@ -76,11 +82,9 @@ class line_flag_CB_data_c
 {
 public:
 	UI_LineBox *parent;
-
 	int mask;
 
-	line_flag_CB_data_c(UI_LineBox *_parent, int _mask) :
-		parent(_parent), mask(_mask)
+	line_flag_CB_data_c(UI_LineBox *_parent, int _mask) : parent(_parent), mask(_mask)
 	{ }
 };
 
@@ -90,24 +94,7 @@ public:
 UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *label) :
     MapItemBox(inst, X, Y, W, H, label)
 {
-	static const UDMFActivation kBaseUDMFActivations[] =
-	{
-		{ MLF_UDMF_playercross,   "Player crosses",  'W' },
-		{ MLF_UDMF_playeruse,     "Player uses",     'S' },
-		{ MLF_UDMF_monstercross,  "Monster crosses", 'M' },
-		{ MLF_UDMF_monsteruse,    "Monster uses",    'N' },
-		{ MLF_UDMF_impact,        "Impact",          'G' },
-		{ MLF_UDMF_playerpush,    "Player pushes",   'P' },
-		{ MLF_UDMF_monsterpush,   "Monster pushes",  'Q' },
-		{ MLF_UDMF_missilecross,  "Missile crosses", 'X' },
-		{ MLF_UDMF_repeatspecial, "Repeatable",      'R' },
-	};
-
-
 	box(FL_FLAT_BOX); // (FL_THIN_UP_BOX);
-
-	const int Y0 = Y;
-	const int X0 = X;
 
 	X += PANEL_INSET;
 	Y += INSET_TOP;
@@ -136,9 +123,6 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 
 	Y += type->h() + INPUT_SPACING;
 
-
-	new Fl_Box(FL_NO_BOX, X + DESC_INSET, Y, DESC_WIDTH, TYPE_INPUT_HEIGHT, "Desc: ");
-
 	desc = new Fl_Output(type->x(), Y, W - type->x(), TYPE_INPUT_HEIGHT);
 	desc->align(FL_ALIGN_LEFT);
 
@@ -149,17 +133,13 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	actkind->callback(flags_callback, new line_flag_CB_data_c(this, MLF_Activation | MLF_Repeatable));
 	actkind->textsize(12);
 	actkind->deactivate();
+	actkind->label(DESC_LABEL);
+	actkind->align(FL_ALIGN_LEFT);
 	actkind->hide();
 
+	udmfActivationLabel = new Fl_Box(X, Y, W, TYPE_INPUT_HEIGHT, DESC_LABEL);
+	udmfActivationLabel->align(FL_ALIGN_INSIDE | FL_ALIGN_RIGHT);
 	udmfActivation = new Fl_Menu_Button(type->x(), Y, SPAC_WIDTH, TYPE_INPUT_HEIGHT);
-	udmfActivations.assign(kBaseUDMFActivations, kBaseUDMFActivations + lengthof(kBaseUDMFActivations));
-	udmfActivationItems.reserve(lengthof(kBaseUDMFActivations));
-	for(const UDMFActivation &activation : kBaseUDMFActivations)
-	{
-		udmfActivationItems.push_back({.text = activation.label, .flags = FL_MENU_TOGGLE});
-	}
-	udmfActivationItems.push_back({ 0 });
-	udmfActivation->menu(udmfActivationItems.data());
 	udmfActivation->callback(udmfActivation_callback, this);
 	udmfActivation->deactivate();
 	udmfActivation->labelsize(10);
@@ -167,17 +147,19 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 
 	Y += desc->h() + INPUT_SPACING;
 
+	tagLengthRow = new Fl_Group(X, Y, W, TYPE_INPUT_HEIGHT);
 
-	tag = new UI_DynIntInput(type->x(), Y, TAG_WIDTH, TYPE_INPUT_HEIGHT, "Tag: ");
+	tag = new UI_DynIntInput(type->x(), Y, TAG_WIDTH, TYPE_INPUT_HEIGHT, TAG_LABEL);
 	tag->align(FL_ALIGN_LEFT);
 	tag->callback(tag_callback, this);
 	tag->when(FL_WHEN_RELEASE | FL_WHEN_ENTER_KEY);
-
 
 	length = new UI_DynIntInput(type->x() + W/2, Y, TAG_WIDTH, TYPE_INPUT_HEIGHT, "Length: ");
 	length->align(FL_ALIGN_LEFT);
 	length->callback(length_callback, this);
 	length->when(FL_WHEN_RELEASE | FL_WHEN_ENTER_KEY);
+
+	tagLengthRow->end();
 
 	argsBox = new UI_ArgsBox(which->x(), Y, mFixUp, inst.level);
 	argsBox->setCallbackFunction(std::bind_front(&UI_LineBox::argsCallback, this));
@@ -186,26 +168,55 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 	UISpan span = UI_GetFlexSpan(*argsBox, 1, 1);
 	actkind->resize(span.start, actkind->y(), span.width, actkind->h());
 	udmfActivation->resize(span.start, udmfActivation->y(), span.width, udmfActivation->h());
+	span = UI_GetFlexSpan(*argsBox, 0, 1);
+	udmfActivationLabel->resize(span.start, udmfActivationLabel->y(),
+								span.width, udmfActivationLabel->h());
 
-	Y += tag->h() + 15;
+	Y += tag->h() + SPACING_BEFORE_FLAGS;
 
+	span = UI_GetFlexSpan(*argsBox, 1, 4);
+	locks = new UI_ArgField(span.start, Y, span.width, tag->h(), mFixUp);
+	locks->align(FL_ALIGN_LEFT);
+	locks->label("Lock: ");
+	locks->callback(lock_callback, this);
+	locks->hide();
 
-	Fl_Box *flags = new Fl_Box(FL_FLAT_BOX, X+10, Y, 64, 24, "Flags: ");
+	Y += tag->h() + SPACING_BEFORE_FLAGS;
+
+	// Height will be adjusted
+	flagsSection = new Fl_Group(X, Y, W, 100);
+
+	Fl_Box *flags = new Fl_Box(FL_FLAT_BOX, X+10, Y, 64, FLAGS_SECTION_HEADER_HEIGHT + 1, "Flags: ");
 	flags->align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
 
-
-	f_automap = new Fl_Choice(X+W-118, Y, 104, 22, "Vis: ");
+	f_automap = new Fl_Choice(X+W-118, Y, 104, 22, "Map: ");
 	f_automap->add("Normal|Invisible|Mapped|Secret|MapSecret");
 	f_automap->value(0);
 	f_automap->callback(flags_callback, new line_flag_CB_data_c(this, MLF_ALL_AUTOMAP));
 
+	f_automap_udmf = new Fl_Menu_Button(f_automap->x(), f_automap->y(), f_automap->w(),
+										f_automap->h());
+	f_automap_udmf->callback(udmfAutomap_callback, this);
+	f_automap_udmf->hide();
+	f_automap_udmf_label = new Fl_Box(f_automap->x() - TYPE_INPUT_WIDTH, f_automap->y(),
+									  TYPE_INPUT_WIDTH, f_automap->h(), "Map: ");
+	f_automap_udmf_label->align(FL_ALIGN_RIGHT | FL_ALIGN_INSIDE);
+	f_automap_udmf_label->hide();
 
-	Y += flags->h() - 1;
+	flagsSection->end();
+	flagsSection->resizable(nullptr);
 
-	// Remember where to place dynamic linedef flags
-	flagsStartX = X - X0;
-	flagsStartY = Y - Y0;
-	flagsAreaW = W;
+	// Placement is placeholder here
+	// If present this will never be in the group
+	f_automap_style = new Fl_Choice(f_automap->x(), f_automap->y(), f_automap->w(), f_automap->h());
+	f_automap_style->add("No override|One-sided|Two-sided|Other floor|Other ceiling|"
+						 "3D floor|Special|Secret|Unexplored|Locked|Teleporter|Exit|"
+						 "Unseen secr.|Portal");
+	f_automap_style->value(0);
+	f_automap_style->callback(udmfAutomapStyle_callback, this);
+	f_automap_style->hide();
+
+	Y += FLAGS_SECTION_HEADER_HEIGHT;
 
 	// Leave space; dynamic flags will be created in UpdateGameInfo and side boxes moved accordingly
 	Y += 29;
@@ -222,6 +233,7 @@ UI_LineBox::UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *l
 
 	mFixUp.loadFields({type, length, tag});
 	argsBox->loadToFixUp();
+	locks->loadToFixUp();
 
 	end();
 
@@ -246,6 +258,19 @@ void UI_LineBox::type_callback(Fl_Widget *w, void *data)
 			op.changeLinedef(*it, &LineDef::type, new_type);
 		}
 	}
+}
+
+
+void UI_LineBox::lock_callback(Fl_Widget *w, void *data)
+{
+	auto box = static_cast<UI_LineBox *>(data);
+	if(box->inst.edit.Selected->empty())
+		return;
+	int new_lock = box->locks->value();
+	EditOperation op(box->inst.level.basis);
+	op.setMessageForSelection("edited lock of", *box->inst.edit.Selected);
+	for(sel_iter_c it(*box->inst.edit.Selected); !it.done(); it.next())
+		op.changeLinedef(*it, &LineDef::locknumber, new_lock);
 }
 
 
@@ -612,15 +637,15 @@ void UI_LineBox::BrowsedItem(BrowserMode kind, int number, const char *name, int
 	}
 }
 
-
 void UI_LineBox::tag_callback(Fl_Widget *w, void *data)
 {
 	UI_LineBox *box = (UI_LineBox *)data;
 
-	int new_tag = atoi(box->tag->value());
-
 	if (! box->inst.edit.Selected->empty())
-		box->inst.level.checks.tagsApplyNewValue(new_tag);
+	{
+		box->inst.level.checks.tagsApplyNewValue(parseMultiTag(box->inst, box->tag->value(), -1),
+												 false);
+	}
 }
 
 
@@ -740,6 +765,61 @@ void UI_LineBox::udmfActivation_callback(Fl_Widget *w, void *data)
 }
 
 
+void UI_LineBox::udmfAutomap_callback(Fl_Widget *w, void *data)
+{
+	auto box = static_cast<UI_LineBox *>(data);
+	if(box->inst.edit.Selected->empty())
+		return;
+
+	auto button = static_cast<Fl_Menu_Button *>(w);
+	int index = button->value();
+	bool selected = !!(box->f_automap_udmf_menu_items[index].flags & FL_MENU_VALUE);
+	box->mFixUp.checkDirtyFields();
+
+	{
+		EditOperation op(box->inst.level.basis);
+		op.setMessageForSelection("edited automap settings of", *box->inst.edit.Selected);
+		for (sel_iter_c it(*box->inst.edit.Selected); !it.done(); it.next())
+		{
+			const UDMFAutomapFlag &flag = box->f_automap_udmf_flags[index];
+			if(flag.isUDMF)
+			{
+				const unsigned flags = box->inst.level.linedefs[*it]->udmfFlags;
+				if(selected)
+					op.changeLinedef(*it, &LineDef::udmfFlags, flags | flag.flag);
+				else
+					op.changeLinedef(*it, &LineDef::udmfFlags, flags & ~flag.flag);
+			}
+			else
+			{
+				const int flags = box->inst.level.linedefs[*it]->flags;
+				if(selected)
+					op.changeLinedef(*it, &LineDef::flags, flags | (int)flag.flag);
+				else
+					op.changeLinedef(*it, &LineDef::flags, flags & (int)~flag.flag);
+			}
+		}
+	}
+
+	button->popup();
+}
+
+
+void UI_LineBox::udmfAutomapStyle_callback(Fl_Widget *w, void *data)
+{
+	auto box = static_cast<UI_LineBox *>(data);
+	if(box->inst.edit.Selected->empty())
+		return;
+	auto choice = static_cast<const Fl_Choice *>(w);
+	EditOperation op(box->inst.level.basis);
+	op.setMessageForSelection("edited automap override of", *box->inst.edit.Selected);
+	for (sel_iter_c it(*box->inst.edit.Selected); !it.done(); it.next())
+	{
+		op.changeLinedef(*it, &LineDef::automapstyle, static_cast<LineDef::AutoMapStyle>(choice->value()));
+	}
+}
+
+
 //------------------------------------------------------------------------
 
 void UI_LineBox::UpdateField()
@@ -756,7 +836,10 @@ void UI_LineBox::UpdateField()
 	{
 		const auto L = inst.level.linedefs[obj];
 
-		mFixUp.setInputValue(tag, SString(inst.level.linedefs[obj]->arg1).c_str());
+		if(inst.loaded.levelFormat == MapFormat::udmf)
+			mFixUp.setInputValue(tag, tagsToString(inst.level.linedefs[obj]->lineids).c_str());
+		else
+			mFixUp.setInputValue(tag, SString(inst.level.linedefs[obj]->arg1).c_str());
 
 		if (inst.loaded.levelFormat != MapFormat::doom)
 			argsBox->populate(mFixUp, inst.conf, *L);
@@ -838,6 +921,68 @@ void UI_LineBox::UpdateField()
 				udmfActivationItems[i].flags &= ~FL_MENU_VALUE;
 		}
 		udmfActivation->copy_label(acronym.c_str());
+
+		std::vector<size_t> selected;
+		for(size_t i = 0; i < f_automap_udmf_flags.size(); ++i)
+		{
+			const UDMFAutomapFlag &flag = f_automap_udmf_flags[i];
+			if(flag.isUDMF)
+			{
+				if(L->udmfFlags & flag.flag)
+				{
+					f_automap_udmf_menu_items[i].flags |= FL_MENU_VALUE;
+					selected.push_back(i);
+				}
+				else
+					f_automap_udmf_menu_items[i].flags &= ~FL_MENU_VALUE;
+			}
+			else
+			{
+				if(L->flags & (int)flag.flag)
+				{
+					f_automap_udmf_menu_items[i].flags |= FL_MENU_VALUE;
+					selected.push_back(i);
+				}
+				else
+					f_automap_udmf_menu_items[i].flags &= ~FL_MENU_VALUE;
+			}
+		}
+		if(selected.empty())
+			acronym = "Normal";
+		else if(selected.size() == 1)
+			acronym = f_automap_udmf_flags[selected[0]].label;
+		else
+		{
+			acronym.clear();
+			for(size_t i : selected)
+				acronym += f_automap_udmf_flags[i].shortLabel;
+		}
+		f_automap_udmf->activate();
+		f_automap_udmf->copy_label(acronym.c_str());
+
+		if(inst.loaded.levelFormat == MapFormat::udmf &&
+		   inst.conf.udmf_line_fields & udmf_line_locknumber && locks->visible())
+		{
+			if(L->locknumber)
+			{
+				bool found = false;
+				for(const KeyType &type : inst.conf.key_types)
+					if(type.id == L->locknumber)
+					{
+						locks->setInputValue(SString::printf("%d: %s", L->locknumber,
+															 type.label.c_str()).c_str());
+						found = true;
+						break;
+					}
+				if(!found)
+					locks->setInputValue(std::to_string(L->locknumber).c_str());
+			}
+			else
+				locks->setInputValue("0: default");
+			locks->updateFlags();
+		}
+		f_automap_style->activate();
+		f_automap_style->value(static_cast<int>(L->automapstyle));
 	}
 	else
 	{
@@ -849,6 +994,11 @@ void UI_LineBox::UpdateField()
 		actkind->deactivate();
 		udmfActivation->deactivate();
 		udmfActivation->label("");
+		f_automap_udmf->deactivate();
+		f_automap_udmf->label("");
+		locks->setInputValue("");
+		f_automap_style->deactivate();
+		f_automap_style->value(0);
 	}
 }
 
@@ -911,10 +1061,8 @@ void UI_LineBox::FlagsFromInt(int lineflags)
 
 	// Set dynamic line flag buttons
 	for(const auto &btn : flagButtons)
-	{
 		if(btn.button)
 			btn.button->value((lineflags & btn.info->value) ? 1 : 0);
-	}
 }
 
 
@@ -942,10 +1090,8 @@ int UI_LineBox::CalcFlags() const
 
 	// Apply dynamic flags
 	for(const auto &btn : flagButtons)
-	{
 		if(btn.button && btn.button->value())
 			lineflags |= btn.info->value;
-	}
 
 	return lineflags;
 }
@@ -990,51 +1136,223 @@ int UI_LineBox::SolidMask(const LineDef *L, Side side) const
 
 void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &config)
 {
+	static const UDMFActivation kBaseUDMFActivations[] =
+	{
+		{ MLF_UDMF_playercross,   "Player crosses",  'W' },
+		{ MLF_UDMF_playeruse,     "Player uses",     'S' },
+		{ MLF_UDMF_monstercross,  "Monster crosses", 'M' },
+		{ MLF_UDMF_monsteruse,    "Monster uses",    'N' },
+		{ MLF_UDMF_impact,        "Impact",          'G' },
+		{ MLF_UDMF_playerpush,    "Player pushes",   'P' },
+		{ MLF_UDMF_monsterpush,   "Monster pushes",  'Q' },
+		{ MLF_UDMF_missilecross,  "Missile crosses", 'X' },
+		{ MLF_UDMF_repeatspecial, "Repeatable",      'R' },
+	};
+
 	choose->label("Choose");
 
 	if (loaded.levelFormat != MapFormat::doom)
 	{
-		tag->hide();
-		length->hide();
-		gen->hide();
-
+		UISpan span = UI_GetFlexSpan(*argsBox, 1, 1);
+		type->resize(span.start, type->y(), span.width, type->h());
+		span = UI_GetFlexSpan(*argsBox, 2, 2);
+		choose->resize(span.start, choose->y(), span.width, choose->h());
 		if(loaded.levelFormat == MapFormat::hexen)
 		{
+			tagLengthRow->hide();
+			udmfActivationLabel->hide();
 			udmfActivation->hide();
 			actkind->clear();
 			actkind->add(getActivationMenuString());
-
 			actkind->show();
+
+			locks->hide();
+
+			// Do not use argsBox height as it also includes the text space
+			flagsSection->position(flagsSection->x(), argsBox->y() + TYPE_INPUT_HEIGHT +
+								   SPACING_BEFORE_FLAGS);
+
+			f_automap->show();
+			f_automap_udmf->hide();
+			f_automap_udmf_label->hide();
+			f_automap_style->hide();
 		}
 		else	// UDMF
 		{
 			actkind->hide();
+			udmfActivation->clear();
+			udmfActivations.assign(kBaseUDMFActivations, kBaseUDMFActivations + lengthof(kBaseUDMFActivations));
+#define CHECK(a, text, c) if(config.udmf_line_fields & udmf_line_ ## a) \
+udmfActivations.push_back({MLF_UDMF_ ## a, (text), (c)})
+			CHECK(checkswitchrange, "Finite switch range", 'r');
+			CHECK(firstsideonly, "Front side only", 'f');
+			CHECK(playeruseback, "Usable from back", 'b');
+			CHECK(walking, "Only from ground", 'w');
+			CHECK(anycross, "Anything crosses", 'A');
+			CHECK(monsteractivate, "Monsters can activate", 'm');
+#undef CHECK
+			udmfActivationItems.reserve(lengthof(kBaseUDMFActivations));
+			for(const UDMFActivation &activation : udmfActivations)
+			{
+				udmfActivationItems.push_back({.text = activation.label, .flags = FL_MENU_TOGGLE});
+				if(activation.flag == MLF_UDMF_repeatspecial &&
+				   udmfActivations.size() > lengthof(kBaseUDMFActivations))
+				{
+					udmfActivationItems.back().flags |= FL_MENU_DIVIDER;
+				}
+			}
+			udmfActivationItems.push_back({ 0 });
+			udmfActivationLabel->show();
+			udmfActivation->menu(udmfActivationItems.data());
 			udmfActivation->show();
+
+			// Tag and length return in UDMF, tag being line-ID now
+			tagLengthRow->show();
+
+			if(config.features.udmf_more_ids)
+			{
+				span = UI_GetFlexSpan(*argsBox, 1, 2);
+				tag->type(FL_NORMAL_INPUT);
+				tag->label("IDs: ");
+				length->label("Length:");	// no more room for space!
+			}
+			else
+			{
+				span = UI_GetFlexSpan(*argsBox, 1, 1);
+				tag->type(FL_INT_INPUT);
+				tag->label("ID: ");
+				length->label("Length: ");	// leave room for space
+			}
+			tag->resize(span.start, tag->y(), span.width, tag->h());
+
+			span = UI_GetFlexSpan(*argsBox, 4, 1);
+			length->resize(span.start, length->y(), span.width, length->h());
+
+			tagLengthRow->position(tagLengthRow->x(), argsBox->y() + argsBox->h());
+
+			if(config.udmf_line_fields & udmf_line_locknumber && !config.key_types.empty())
+			{
+				std::vector<KeyType> key_types = config.key_types;
+				for(KeyType &type : key_types)
+					if(!type.id)
+					{
+						type.label = "default";
+						break;
+					}
+				locks->setAsLock(key_types);
+				locks->position(locks->x(), tagLengthRow->y() + tagLengthRow->h() + INPUT_SPACING);
+				locks->show();
+				flagsSection->position(flagsSection->x(), locks->y() + locks->h() +
+									   SPACING_BEFORE_FLAGS);
+			}
+			else
+			{
+				locks->hide();
+				flagsSection->position(flagsSection->x(), tagLengthRow->y() + tagLengthRow->h() +
+									   SPACING_BEFORE_FLAGS);
+			}
+			f_automap->hide();
+
+			f_automap_udmf_flags = std::vector<UDMFAutomapFlag>{
+				{ MLF_DontDraw, false, "Invisible", "Inv" },
+				{ MLF_Mapped, false, "Mapped", "Map" },
+				{ MLF_Secret, false, "Secret", "Sec" },
+			};
+			if(config.udmf_line_fields & udmf_line_revealed)
+				f_automap_udmf_flags.push_back({
+					MLF_UDMF_revealed, true, "Revealed", "Rev"
+				});
+			f_automap_udmf_menu_items.clear();
+			f_automap_udmf_menu_items.reserve(f_automap_udmf_flags.size() + 1);
+			for(const UDMFAutomapFlag &flag : f_automap_udmf_flags)
+			{
+				f_automap_udmf_menu_items.push_back({
+					.text = flag.label,
+					.flags = FL_MENU_TOGGLE
+				});
+			}
+			f_automap_udmf_menu_items.push_back({});
+			f_automap_udmf->menu(f_automap_udmf_menu_items.data());
+			f_automap_udmf->show();
+			f_automap_udmf_label->show();
+
+			if(config.udmf_line_fields & udmf_line_automapstyle)
+			{
+				flagsSection->remove(f_automap_udmf_label);
+				flagsSection->remove(f_automap_udmf);
+				add(f_automap_udmf_label);
+				add(f_automap_udmf);
+
+				const int rowY = flagsSection->y() - SPACING_BEFORE_FLAGS + INPUT_SPACING;
+
+				span = UI_GetFlexSpan(*argsBox, 0, 1);
+				f_automap_udmf_label->resize(span.start, rowY, span.width,
+											 f_automap->h());
+				span = UI_GetFlexSpan(*argsBox, 1, 2);
+				f_automap_udmf->resize(span.start, rowY, span.width, f_automap->h());
+				span = UI_GetFlexSpan(*argsBox, 3, 2);
+				f_automap_style->resize(span.start, rowY, span.width, f_automap->h());
+				f_automap_style->show();
+
+				flagsSection->position(flagsSection->x(),
+									   f_automap_udmf->y() + f_automap_udmf->h() + INPUT_SPACING);
+			}
+			else
+			{
+				remove(f_automap_udmf_label);
+				remove(f_automap_udmf);
+				flagsSection->add(f_automap_udmf_label);
+				flagsSection->add(f_automap_udmf);
+
+				f_automap_udmf_label->resize(f_automap->x() - TYPE_INPUT_WIDTH,
+											 f_automap->y(), TYPE_INPUT_WIDTH, f_automap->h());
+				f_automap_udmf->resize(f_automap->x(), f_automap->y(), f_automap->w(),
+									   f_automap->h());
+				f_automap_style->hide();
+			}
 		}
-		UISpan span = UI_GetFlexSpan(*argsBox, 2, 3);
+		span = UI_GetFlexSpan(*argsBox, 2, 3);
 		desc->resize(span.start, desc->y(), span.width, desc->h());
+		desc->label("");
 	}
-	else
+	else	// Doom
 	{
-		tag->show();
-		length->show();
+		type->resize(x() + PANEL_INSET + TYPE_INPUT_X, type->y(), TYPE_INPUT_WIDTH, type->h());
+		choose->resize(type->x() + type->w() + BUTTON_SPACING, choose->y(), CHOOSE_BUTTON_WIDTH,
+					   choose->h());
+		tagLengthRow->show();
+		tag->type(FL_INT_INPUT);
+		tag->label(TAG_LABEL);
+		tag->resize(type->x(), tag->y(), TAG_WIDTH, tag->h());
+		length->resize(type->x() + w() / 2 - 2 * PANEL_INSET, length->y(), TAG_WIDTH, length->h());
+		length->label("Length: ");	// leave room for space
+		tagLengthRow->position(tagLengthRow->x(), desc->y() + desc->h() + INPUT_SPACING);
+		flagsSection->position(flagsSection->x(), tagLengthRow->y() + tagLengthRow->h() +
+							   SPACING_BEFORE_FLAGS);
 
 		actkind->hide();
+		udmfActivationLabel->hide();
 		udmfActivation->hide();
 		desc->resize(type->x(), desc->y(), w()-78, desc->h());
+		desc->label(DESC_LABEL);
 
-		if (config.features.gen_types)
-			gen->show();
-		else
-			gen->hide();
+		locks->hide();
+
+		f_automap->show();
+		f_automap_udmf->hide();
+		f_automap_udmf_label->hide();
 	}
+	if (config.features.gen_types)
+		gen->show();
+	else
+		gen->hide();
 
 	// Recreate dynamic linedef flags from configuration
 	for(const auto &btn : flagButtons)
 		this->remove(btn.button.get());
 	flagButtons.clear();
 
-	int Y = y() + flagsStartY;
+	int Y = flagsSection->y() + FLAGS_SECTION_HEADER_HEIGHT;
 	if(!config.line_flags.empty())
 	{
 		// Build slots from sequential flags, supporting optional pairing (pairIndex 0/1)
@@ -1047,11 +1365,11 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 		slots.reserve(config.line_flags.size());
 		for(size_t i = 0; i < config.line_flags.size(); ++i)
 		{
-			const lineflag_t *f = &config.line_flags[i];
-			if(f->pairIndex == 0 && i + 1 < config.line_flags.size() && config.line_flags[i + 1].pairIndex == 1)
+			const lineflag_t *flag = &config.line_flags[i];
+			if(flag->pairIndex == 0 && i + 1 < config.line_flags.size() && config.line_flags[i + 1].pairIndex == 1)
 			{
 				Slot s;
-				s.a = f;
+				s.a = flag;
 				s.b = &config.line_flags[i + 1];
 				slots.push_back(s);
 				++i; // consume the pair
@@ -1059,17 +1377,17 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 			else
 			{
 				Slot s;
-				if(f->pairIndex == 1)
-					s.b = f;
+				if(flag->pairIndex == 1)
+					s.b = flag;
 				else
-					s.a = f;
+					s.a = flag;
 				slots.push_back(s);
 			}
 		}
 
 		const int FW = 110;
-		const int leftX = x() + flagsStartX + 28;
-		const int rightX = x() + flagsStartX + flagsAreaW - 120;
+		const int leftX = flagsSection->x() + 28;
+		const int rightX = flagsSection->x() + flagsSection->w() - 120;
 		const int rowH = 19;
 
 		const int total = (int)slots.size();
@@ -1078,7 +1396,7 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 		int yLeft = Y;
 		int yRight = Y;
 
-		begin();
+		flagsSection->begin();
 		for(int idx = 0; idx < total; ++idx)
 		{
 			const Slot &s = slots[idx];
@@ -1108,7 +1426,7 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 			}
 			curY += rowH;
 		}
-		end();
+		flagsSection->end();
 
 		Y = (yLeft > yRight ? yLeft : yRight) + 29;
 	}
@@ -1117,6 +1435,7 @@ void UI_LineBox::UpdateGameInfo(const LoadingData &loaded, const ConfigData &con
 		// keep some spacing if no flags defined
 		Y += 29;
 	}
+	flagsSection->size(flagsSection->w(), Y - flagsSection->y());
 
 	// Reposition side boxes under the generated flags
 	front->Fl_Widget::position(front->x(), Y);

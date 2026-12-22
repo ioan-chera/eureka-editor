@@ -4,6 +4,7 @@
 //
 //  Eureka DOOM Editor
 //
+//  Copyright (C) 2026      Ioan Chera
 //  Copyright (C) 2007-2016 Andrew Apted
 //
 //  This program is free software; you can redistribute it and/or
@@ -458,6 +459,25 @@ enum udmf_lineflag_e
 	MLF_UDMF_monsterpush   = 0x00000040,
 	MLF_UDMF_missilecross  = 0x00000080,
 	MLF_UDMF_repeatspecial = 0x00000100,
+	MLF_UDMF_translucent   = 0x00000200,
+	MLF_UDMF_passuse       = 0x00000400,
+	MLF_UDMF_jumpover      = 0x00000800,
+	MLF_UDMF_blockfloaters = 0x00001000,
+	MLF_UDMF_transparent   = 0x00002000,
+	// Port stuff
+	MLF_UDMF_anycross         = 0x00004000,
+	MLF_UDMF_checkswitchrange = 0x00008000,
+	MLF_UDMF_firstsideonly    = 0x00010000,
+	MLF_UDMF_monsteractivate  = 0x00020000,
+	MLF_UDMF_playeruseback    = 0x00040000,
+	MLF_UDMF_revealed         = 0x00080000,
+	MLF_UDMF_walking          = 0x00100000,
+};
+
+struct UDMFLineStringMapping
+{
+	const char *name;
+	udmf_lineflag_e value;
 };
 
 #define BOOM_GENLINE_FIRST	0x2f80
@@ -516,6 +536,18 @@ enum thing_option_e
 	MTF_Reserved  = 256,
 };
 
+enum thing_udmf_option_e
+{
+	MTF_UDMF_skill1 = 1,
+	MTF_UDMF_skill5 = 2,
+};
+
+struct UDMFThingStringMapping
+{
+	const char *name;
+	thing_udmf_option_e value;
+};
+
 #define MTF_EXFLOOR_MASK    0x3C00
 #define MTF_EXFLOOR_SHIFT   10
 
@@ -530,6 +562,12 @@ enum hexen_option_e
 	MTF_Hexen_SP		= 256,
 	MTF_Hexen_COOP		= 512,
 	MTF_Hexen_DM		= 1024,
+
+	// ZDoom extension
+	MTF_Hexen_Translucent = 0x0800,
+	MTF_Hexen_Invisible   = 0x1000,
+	MTF_Hexen_StrifeAlly  = 0x2000,
+	MTF_Hexen_Standing    = 0x4000,
 };
 
 
@@ -542,6 +580,9 @@ enum strife_option_e
 	MTF_Strife_Shadow	= 256,
 	MTF_Strife_AltVis	= 512,
 };
+
+extern const UDMFLineStringMapping udmfLineStringMapping[];
+extern const UDMFThingStringMapping udmfThingStringMapping[];
 
 #endif  /* __EUREKA_W_RAWDEF_H__ */
 

@@ -25,6 +25,7 @@
 #include "ui_panelinput.h"
 
 class Fl_Flex;
+class UI_ArgField;
 class UI_ArgsBox;
 class UI_DynIntInput;
 struct LoadingData;
@@ -41,6 +42,14 @@ private:
 		char letter;
 	};
 
+	struct UDMFAutomapFlag
+	{
+		unsigned flag;
+		bool isUDMF;
+		const char *label;
+		const char *shortLabel;
+	};
+
 	UI_DynInput  *type;
 	Fl_Button    *choose;
 	Fl_Button    *gen;
@@ -49,19 +58,30 @@ private:
 	std::vector<Fl_Menu_Item>   udmfActivationItems;
 
 	Fl_Output    *desc;
+	Fl_Box *udmfActivationLabel;
 	Fl_Menu_Button *udmfActivation;
 	Fl_Choice    *actkind;
 
+	Fl_Group *tagLengthRow;
 	UI_DynIntInput *length;
 	UI_DynIntInput *tag;
 
 	UI_ArgsBox *argsBox;
 
+	UI_ArgField *locks;
+
 	UI_SideBox *front;
 	UI_SideBox *back;
 
 	// Flags
+	Fl_Group *flagsSection;
 	Fl_Choice *f_automap;
+	Fl_Choice *f_automap_style;
+
+	std::vector<UDMFAutomapFlag> f_automap_udmf_flags;
+	std::vector<Fl_Menu_Item> f_automap_udmf_menu_items;
+	Fl_Box *f_automap_udmf_label;
+	Fl_Menu_Button *f_automap_udmf;
 
 	// Dynamic linedef flags (configured via .ugh)
 	struct LineFlagButton
@@ -71,9 +91,6 @@ private:
 		const struct lineflag_t *info;
 	};
 	std::vector<LineFlagButton> flagButtons;
-	int flagsStartX = 0;
-	int flagsStartY = 0;
-	int flagsAreaW = 0;
 
 public:
 	UI_LineBox(Instance &inst, int X, int Y, int W, int H, const char *label = nullptr);
@@ -101,12 +118,13 @@ public:
 	}
 
 private:
+
 	int getActivationCount() const;
 	const char *getActivationMenuString() const;
 
 	void CalcLength();
 
-	int  CalcFlags() const;
+	int CalcFlags() const;
 	void FlagsFromInt(int flags);
 
 	void CB_Copy(int uiparts);
@@ -128,8 +146,11 @@ private:
 	void argsCallback(int index, int value);
 	static void length_callback(Fl_Widget *, void *);
 	static void button_callback(Fl_Widget *, void *);
+	static void   lock_callback(Fl_Widget *, void *);
 
 	static void udmfActivation_callback(Fl_Widget *, void *);
+	static void udmfAutomap_callback(Fl_Widget *, void *);
+	static void udmfAutomapStyle_callback(Fl_Widget *, void *);
 };
 
 #endif  /* __EUREKA_UI_LINEDEF_H__ */

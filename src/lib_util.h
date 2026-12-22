@@ -4,6 +4,7 @@
 //
 //  Eureka DOOM Editor
 //
+//  Copyright (C) 2026      Ioan Chera
 //  Copyright (C) 2001-2013 Andrew Apted
 //  Copyright (C) 1997-2003 André Majorel et al
 //
@@ -86,7 +87,11 @@ const V *get(const std::map<K, V> &map, const K &key)
  *  Intentionally not using isalpha() and co. because I
  *  don't want the results to depend on the locale.
  */
+#define EN_DASH "\xe2\x80\x93"
 #define IDENT_SET "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+
+template<class... Ts>
+struct overloaded : Ts... { using Ts::operator()...; };
 
 #endif  /* __EUREKA_YUTIL_H__ */
 

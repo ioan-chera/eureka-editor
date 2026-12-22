@@ -57,6 +57,7 @@ static void ChecksumThing(crc32_c &crc, const Thing *T)
 	crc += T->angle;
 	crc += T->type;
 	crc += T->options;
+	crc += T->udmfflags;
 }
 
 static void ChecksumVertex(crc32_c &crc, const Vertex *V)
@@ -71,7 +72,8 @@ static void ChecksumSector(crc32_c &crc, const Sector *sector)
 	crc += sector->ceilh;
 	crc += sector->light;
 	crc += sector->type;
-	crc += sector->tag;
+	for(int tag : sector->tags)
+		crc += tag;
 
 	crc += sector->FloorTex();
 	crc += sector->CeilTex();
@@ -99,7 +101,10 @@ static void ChecksumLineDef(crc32_c &crc, const LineDef *L, const Document &doc)
 	crc += L->arg3;
 	crc += L->arg4;
 	crc += L->arg5;
-	crc += L->lineid;
+	for(int lineid : L->lineids)
+		crc += lineid;
+	crc += L->locknumber;
+	crc += static_cast<int>(L->automapstyle);
 
 	ChecksumVertex(crc, &doc.getStart(*L));
 	ChecksumVertex(crc, &doc.getEnd(*L));

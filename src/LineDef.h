@@ -21,10 +21,30 @@
 #define LINEDEF_H_
 
 #include "Side.h"
+#include <set>
 
 class LineDef
 {
 public:
+	// https://github.com/UZDoom/UZDoom/blob/b5cce32ecb5414ce55f53cb9cdaabf508190549c/specs/udmf_zdoom.txt#L131-L145
+	enum class AutoMapStyle : int
+	{
+		normal = 0,
+		oneSided = 1,
+		twoSided = 2,
+		differentFloor = 3,
+		differentCeiling = 4,
+		floor3DBorder = 5,
+		specialNonDoor = 6,
+		secret = 7,
+		unexplored = 8,
+		locked = 9,
+		teleporter = 10,
+		exit = 11,
+		unexploredSecret = 12,
+		portal = 13,
+	};
+
 	int start = 0;
 	int end = 0;
 	int right = -1;
@@ -41,7 +61,9 @@ public:
 	int arg4 = 0;
 	int arg5 = 0;
 
-	int lineid = 0;
+	std::set<int> lineids;
+	int locknumber;
+	AutoMapStyle automapstyle;
 
 public:
 	bool TouchesVertex(int v_num) const

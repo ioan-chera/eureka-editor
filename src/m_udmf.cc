@@ -120,6 +120,8 @@ public:
 
 			if (text.size() < 10)
 				use_len = (int)text.size() - 2;
+			if(use_len < 0)
+				use_len = 0;
 			buffer = text;
 			buffer.erase(0, 1);
 			buffer.erase(use_len, SString::npos);
@@ -316,6 +318,43 @@ public:
 	}
 };
 
+#define UDMF_LINE_STRING_MAPPING(a) { #a, MLF_UDMF_ ## a }
+
+const UDMFLineStringMapping udmfLineStringMapping[] =
+{
+	UDMF_LINE_STRING_MAPPING(anycross),
+	UDMF_LINE_STRING_MAPPING(blockfloaters),
+	UDMF_LINE_STRING_MAPPING(checkswitchrange),
+	UDMF_LINE_STRING_MAPPING(firstsideonly),
+	UDMF_LINE_STRING_MAPPING(impact),
+	UDMF_LINE_STRING_MAPPING(jumpover),
+	UDMF_LINE_STRING_MAPPING(missilecross),
+	UDMF_LINE_STRING_MAPPING(monsteractivate),
+	UDMF_LINE_STRING_MAPPING(monstercross),
+	UDMF_LINE_STRING_MAPPING(monsterpush),
+	UDMF_LINE_STRING_MAPPING(monsteruse),
+	UDMF_LINE_STRING_MAPPING(passuse),
+	UDMF_LINE_STRING_MAPPING(playercross),
+	UDMF_LINE_STRING_MAPPING(playerpush),
+	UDMF_LINE_STRING_MAPPING(playeruse),
+	UDMF_LINE_STRING_MAPPING(playeruseback),
+	UDMF_LINE_STRING_MAPPING(repeatspecial),
+	UDMF_LINE_STRING_MAPPING(revealed),
+	UDMF_LINE_STRING_MAPPING(translucent),
+	UDMF_LINE_STRING_MAPPING(transparent),
+	UDMF_LINE_STRING_MAPPING(walking),
+	{}	// terminator!
+};
+
+#define UDMF_THING_STRING_MAPPING(a) { #a, MTF_UDMF_ ## a }
+
+const UDMFThingStringMapping udmfThingStringMapping[] =
+{
+	UDMF_THING_STRING_MAPPING(skill1),
+	UDMF_THING_STRING_MAPPING(skill5),
+	{}
+};
+
 
 static void UDMF_ParseGlobalVar(LoadingData &loading, Udmf_Parser& parser, const Udmf_Token& name)
 {
@@ -385,27 +424,53 @@ static void UDMF_ParseThingField(const Document &doc, Thing *T, const Udmf_Token
 		T->arg4 = value.DecodeInt();
 	else if (field.Match("arg4"))
 		T->arg5 = value.DecodeInt();
-
 	else if (field.Match("skill2"))
 		T->options |= MTF_Easy;
 	else if (field.Match("skill3"))
 		T->options |= MTF_Medium;
 	else if (field.Match("skill4"))
 		T->options |= MTF_Hard;
+	else if (field.Match("class1"))
+		T->options |= MTF_Hexen_Fighter;
+	else if (field.Match("class2"))
+		T->options |= MTF_Hexen_Cleric;
+	else if (field.Match("class3"))
+		T->options |= MTF_Hexen_Mage;
 	else if (field.Match("ambush"))
 		T->options |= MTF_Ambush;
 	else if (field.Match("friend"))
 		T->options |= MTF_Friend;
+	else if (field.Match("dormant"))
+		T->options |= MTF_Hexen_Dormant;
 	else if (field.Match("single"))
-		T->options &= ~MTF_Not_SP;
+		T->options |= MTF_Hexen_SP;
 	else if (field.Match("coop"))
-		T->options &= ~MTF_Not_COOP;
+		T->options |= MTF_Hexen_COOP;
 	else if (field.Match("dm"))
-		T->options &= ~MTF_Not_DM;
+		T->options |= MTF_Hexen_DM;
+	else if (field.Match("translucent"))
+		T->options |= MTF_Hexen_Translucent;
+	else if (field.Match("invisible"))
+		T->options |= MTF_Hexen_Invisible;
+	else if (field.Match("strifeally"))
+		T->options |= MTF_Hexen_StrifeAlly;
+	else if (field.Match("standing"))
+		T->options |= MTF_Hexen_Standing;
 
 	else
 	{
-		gLog.debugPrintf("thing #%d: unknown field '%s'\n", doc.numThings()-1, field.c_str());
+		bool found = false;
+		for(const UDMFThingStringMapping *mapping = udmfThingStringMapping; mapping->name; ++mapping)
+		{
+			if(field.Match(mapping->name))
+			{
+				T->udmfflags |= mapping->value;
+				found = true;
+				break;
+			}
+		}
+		if(!found)
+			gLog.debugPrintf("thing #%d: unknown field '%s'\n", doc.numThings()-1, field.c_str());
 	}
 }
 
@@ -421,7 +486,52 @@ static void UDMF_ParseVertexField(const Document &doc, Vertex *V, const Udmf_Tok
 	}
 }
 
-static void UDMF_ParseLinedefField(const Document &doc, LineDef *LD, const Udmf_Token& field, const Udmf_Token& value)
+static void parseMoreIDs(const SString &moreids, std::function<void(int)> &&callback)
+{
+	const char *backing = moreids.c_str();
+	const char *p = backing;
+	char *endptr = nullptr;
+
+	while(*p)
+	{
+		long value = strtol(p, &endptr, 10);
+		if(endptr > p)
+		{
+			callback((int)value);
+			p = endptr;
+		}
+		else
+			break;
+	}
+}
+
+static LineDef::AutoMapStyle validAutomapStyle(int raw)
+{
+	auto style = static_cast<LineDef::AutoMapStyle>(raw);
+	switch(style)
+	{
+		case LineDef::AutoMapStyle::normal: break;
+		case LineDef::AutoMapStyle::oneSided: break;
+		case LineDef::AutoMapStyle::twoSided: break;
+		case LineDef::AutoMapStyle::differentFloor: break;
+		case LineDef::AutoMapStyle::differentCeiling: break;
+		case LineDef::AutoMapStyle::floor3DBorder: break;
+		case LineDef::AutoMapStyle::specialNonDoor: break;
+		case LineDef::AutoMapStyle::secret: break;
+		case LineDef::AutoMapStyle::unexplored: break;
+		case LineDef::AutoMapStyle::locked: break;
+		case LineDef::AutoMapStyle::teleporter: break;
+		case LineDef::AutoMapStyle::exit: break;
+		case LineDef::AutoMapStyle::unexploredSecret: break;
+		case LineDef::AutoMapStyle::portal: break;
+		default:
+			return LineDef::AutoMapStyle::normal;
+	}
+	return style;
+}
+
+static void UDMF_ParseLinedefField(const Instance &inst, const ConfigData &config, const Document &doc, LineDef *LD,
+								   const Udmf_Token& field, const Udmf_Token& value, bool &hasId)
 {
 	// Note: vertex and sidedef numbers are validated later on
 
@@ -456,7 +566,22 @@ static void UDMF_ParseLinedefField(const Document &doc, LineDef *LD, const Udmf_
 		LD->arg5 = value.DecodeInt();
 
 	else if (field.Match("id"))
-		LD->lineid = value.DecodeInt();
+	{
+		LD->lineids.insert(value.DecodeInt());
+		hasId = true;
+	}
+	else if (field.Match("moreids") && config.features.udmf_more_ids)
+	{
+		SString moreids = value.DecodeString();
+		parseMoreIDs(moreids, [LD](int tag)
+		{
+			LD->lineids.insert(tag);
+		});
+	}
+	else if(field.Match("locknumber"))
+		LD->locknumber = value.DecodeInt();
+	else if(field.Match("automapstyle"))
+		LD->automapstyle = validAutomapStyle(value.DecodeInt());
 
 	else if (field.Match("blocking"))
 		LD->flags |= MLF_Blocking;
@@ -477,31 +602,32 @@ static void UDMF_ParseLinedefField(const Document &doc, LineDef *LD, const Udmf_
 	else if (field.Match("mapped"))
 		LD->flags |= MLF_Mapped;
 
-	else if (field.Match("passuse"))
+	else if (field.Match("passuse") && inst.conf.features.pass_through)
 		LD->flags |= MLF_Boom_PassThru;
-
-	else if (field.Match("playercross"))
-		LD->udmfFlags |= MLF_UDMF_playercross;
-	else if (field.Match("playeruse"))
-		LD->udmfFlags |= MLF_UDMF_playeruse;
-	else if (field.Match("monstercross"))
-		LD->udmfFlags |= MLF_UDMF_monstercross;
-	else if (field.Match("monsteruse"))
-		LD->udmfFlags |= MLF_UDMF_monsteruse;
-	else if (field.Match("impact"))
-		LD->udmfFlags |= MLF_UDMF_impact;
-	else if (field.Match("playerpush"))
-		LD->udmfFlags |= MLF_UDMF_playerpush;
-	else if (field.Match("monsterpush"))
-		LD->udmfFlags |= MLF_UDMF_monsterpush;
-	else if (field.Match("missilecross"))
-		LD->udmfFlags |= MLF_UDMF_missilecross;
-	else if (field.Match("repeatspecial"))
-		LD->udmfFlags |= MLF_UDMF_repeatspecial;
+	else if (field.Match("monsteractivate"))
+		LD->flags |= MLF_ZDoom_MonCanActivate;
+	else if (field.Match("blockplayers"))
+		LD->flags |= MLF_ZDoom_BlockPlayers;
+	else if (field.Match("blockeverything"))
+		LD->flags |= MLF_ZDoom_BlockEverything;
 
 	else
 	{
-		gLog.debugPrintf("linedef #%d: unknown field '%s'\n", doc.numVertices() -1, field.c_str());
+		bool found = false;
+		for(const UDMFLineStringMapping *mapping = &udmfLineStringMapping[0]; mapping->name; ++mapping)
+		{
+			if(field.Match(mapping->name))
+			{
+				LD->udmfFlags |= mapping->value;
+				found = true;
+				break;
+			}
+		}
+		if(!found)
+		{
+			gLog.debugPrintf("linedef #%d: unknown field '%s'\n", doc.numVertices() -1,
+							 field.c_str());
+		}
 	}
 }
 
@@ -529,7 +655,8 @@ static void UDMF_ParseSidedefField(const Document &doc, SideDef *SD, const Udmf_
 	}
 }
 
-static void UDMF_ParseSectorField(const Document &doc, Sector *S, const Udmf_Token& field, const Udmf_Token& value)
+static void UDMF_ParseSectorField(const ConfigData &config, const Document &doc, Sector *S,
+								  const Udmf_Token& field, const Udmf_Token& value, bool &hasID)
 {
 	if (field.Match("heightfloor"))
 		S->floorh = value.DecodeInt();
@@ -544,14 +671,25 @@ static void UDMF_ParseSectorField(const Document &doc, Sector *S, const Udmf_Tok
 	else if (field.Match("special"))
 		S->type = value.DecodeInt();
 	else if (field.Match("id"))
-		S->tag = value.DecodeInt();
+	{
+		S->tags.insert(value.DecodeInt());
+		hasID = true;
+	}
+	else if (field.Match("moreids") && config.features.udmf_more_ids)
+	{
+		SString moreids = value.DecodeString();
+		parseMoreIDs(moreids, [S](int tag)
+		{
+			S->tags.insert(tag);
+		});
+	}
 	else
 	{
 		gLog.debugPrintf("sector #%d: unknown field '%s'\n", doc.numVertices() -1, field.c_str());
 	}
 }
 
-static void UDMF_ParseObject(Document &doc, Udmf_Parser& parser, const Udmf_Token& name)
+static void UDMF_ParseObject(const Instance &inst, const ConfigData &config, Document &doc, Udmf_Parser& parser, const Udmf_Token& name)
 {
 	// create a new object of the specified type
 	Objid kind;
@@ -566,7 +704,6 @@ static void UDMF_ParseObject(Document &doc, Udmf_Parser& parser, const Udmf_Toke
 	{
 		kind = Objid(ObjType::things, 1);
 		auto addedThing = std::make_unique<Thing>();
-		addedThing->options = MTF_Not_SP | MTF_Not_COOP | MTF_Not_DM;
 		doc.things.push_back(std::move(addedThing));
 		new_T = doc.things.back().get();
 	}
@@ -609,6 +746,7 @@ static void UDMF_ParseObject(Document &doc, Udmf_Parser& parser, const Udmf_Toke
 		gLog.printf("skipping unknown block '%s' in UDMF\n", name.c_str());
 	}
 
+	bool hasId = false;
 	for (;;)
 	{
 		Udmf_Token tok = parser.Next();
@@ -643,13 +781,31 @@ static void UDMF_ParseObject(Document &doc, Udmf_Parser& parser, const Udmf_Toke
 			UDMF_ParseVertexField(doc, new_V, tok, value);
 
 		if (new_LD)
-			UDMF_ParseLinedefField(doc, new_LD, tok, value);
+			UDMF_ParseLinedefField(inst, config, doc, new_LD, tok, value, hasId);
 
 		if (new_SD)
 			UDMF_ParseSidedefField(doc, new_SD, tok, value);
 
 		if (new_S)
-			UDMF_ParseSectorField(doc, new_S, tok, value);
+			UDMF_ParseSectorField(config, doc, new_S, tok, value, hasId);
+	}
+	if(new_LD)
+	{
+		if(!hasId && !new_LD->lineids.empty())
+		{
+			// We god moreids but no id in the TEXTMAP linedef: be careful to include the -1
+			// default tag corresponding to the omitted "id"
+			new_LD->lineids.insert(-1);
+		}
+		else if(new_LD->lineids.size() == 1 && new_LD->lineids.contains(-1))
+			new_LD->lineids.clear();	// If "-1" is the only element, clear to normalize it.
+	}
+	if(new_S)
+	{
+		if(!hasId && new_S->tags.empty())
+			new_S->tags.insert(0);
+		else if(new_S->tags.size() == 1 && new_S->tags.contains(0))
+			new_S->tags.clear();
 	}
 }
 
@@ -706,7 +862,7 @@ void Instance::UDMF_LoadLevel(int loading_level, const Wad_file *load_wad, Docum
 		}
 		if (tok2.Match("{"))
 		{
-			UDMF_ParseObject(doc, *parser, tok);
+			UDMF_ParseObject(*this, conf, doc, *parser, tok);
 			continue;
 		}
 
@@ -750,21 +906,36 @@ static void UDMF_WriteThings(const Instance &inst, Lump_c *lump)
 		if (th->hf)
 			lump->Printf("height = %.16g;\n", th->h());
 
-		lump->Printf("angle = %d;\n", th->angle);
+		if (th->angle)
+			lump->Printf("angle = %d;\n", th->angle);
 		lump->Printf("type = %d;\n", th->type);
 
 		// thing options
-		WrFlag(lump, th->options, "skill1", MTF_Easy);
 		WrFlag(lump, th->options, "skill2", MTF_Easy);
 		WrFlag(lump, th->options, "skill3", MTF_Medium);
 		WrFlag(lump, th->options, "skill4", MTF_Hard);
-		WrFlag(lump, th->options, "skill5", MTF_Hard);
 
-		WrFlag(lump, ~ th->options, "single", MTF_Not_SP);
-		WrFlag(lump, ~ th->options, "coop",   MTF_Not_COOP);
-		WrFlag(lump, ~ th->options, "dm",     MTF_Not_DM);
+		WrFlag(lump, th->options, "dormant", MTF_Hexen_Dormant);
+
+		WrFlag(lump, th->options, "class1",  MTF_Hexen_Fighter);
+		WrFlag(lump, th->options, "class2",  MTF_Hexen_Cleric);
+		WrFlag(lump, th->options, "class3",  MTF_Hexen_Mage);
+
+		WrFlag(lump, th->options, "single", MTF_Hexen_SP);
+		WrFlag(lump, th->options, "coop",   MTF_Hexen_COOP);
+		WrFlag(lump, th->options, "dm",     MTF_Hexen_DM);
+
+		WrFlag(lump, th->options, "translucent", MTF_Hexen_Translucent);
+		WrFlag(lump, th->options, "invisible", MTF_Hexen_Invisible);
+		WrFlag(lump, th->options, "strifeally", MTF_Hexen_StrifeAlly);
+		WrFlag(lump, th->options, "standing", MTF_Hexen_Standing);
 
 		WrFlag(lump, th->options, "ambush", MTF_Ambush);
+
+		for(const UDMFThingStringMapping *mapping = udmfThingStringMapping; mapping->name; ++mapping)
+		{
+			WrFlag(lump, th->udmfflags, mapping->name, mapping->value);
+		}
 
 		if (inst.conf.features.friend_flag)
 			WrFlag(lump, th->options, "friend", MTF_Friend);
@@ -788,8 +959,8 @@ static void UDMF_WriteVertices(const Document &doc, Lump_c *lump)
 
 		const auto vert = doc.vertices[i];
 
-		lump->Printf("x = %1.3f;\n", vert->x());
-		lump->Printf("y = %1.3f;\n", vert->y());
+		lump->Printf("x = %.16g;\n", vert->x());
+		lump->Printf("y = %.16g;\n", vert->y());
 
 		lump->Printf("}\n\n");
 	}
@@ -826,8 +997,31 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 		if (ld->arg5 != 0)
 			lump->Printf("arg4 = %d;\n", ld->arg5);
 
-		if (ld->lineid != 0)
-			lump->Printf("id = %d;\n", ld->lineid);
+		bool first = true;
+		std::string moreIDsString;
+		for(int tag : ld->lineids)
+		{
+			if(first)
+			{
+				if(tag != -1)
+					lump->Printf("id = %d;\n", tag);
+				first = false;
+			}
+			else if(inst.conf.features.udmf_more_ids)
+			{
+				if(!moreIDsString.empty())
+					moreIDsString.push_back(' ');
+				moreIDsString += std::to_string(tag);
+			}
+		}
+		if(!moreIDsString.empty())
+			lump->Printf("moreids = \"%s\";\n", moreIDsString.c_str());
+
+		if (ld->locknumber)
+			lump->Printf("locknumber = %d;\n", ld->locknumber);
+
+		if (ld->automapstyle != LineDef::AutoMapStyle::normal)
+			lump->Printf("automapstyle = %d;\n", static_cast<int>(ld->automapstyle));
 
 		// linedef flags
 		WrFlag(lump, ld->flags, "blocking",      MLF_Blocking);
@@ -840,18 +1034,19 @@ static void UDMF_WriteLineDefs(const Instance &inst, Lump_c *lump)
 		WrFlag(lump, ld->flags, "dontdraw",      MLF_DontDraw);
 		WrFlag(lump, ld->flags, "mapped",        MLF_Mapped);
 
-		WrFlag(lump, ld->udmfFlags, "playercross",   MLF_UDMF_playercross);
-		WrFlag(lump, ld->udmfFlags, "playeruse",     MLF_UDMF_playeruse);
-		WrFlag(lump, ld->udmfFlags, "monstercross",  MLF_UDMF_monstercross);
-		WrFlag(lump, ld->udmfFlags, "monsteruse",    MLF_UDMF_monsteruse);
-		WrFlag(lump, ld->udmfFlags, "impact",        MLF_UDMF_impact);
-		WrFlag(lump, ld->udmfFlags, "playerpush",    MLF_UDMF_playerpush);
-		WrFlag(lump, ld->udmfFlags, "monsterpush",   MLF_UDMF_monsterpush);
-		WrFlag(lump, ld->udmfFlags, "missilecross",  MLF_UDMF_missilecross);
-		WrFlag(lump, ld->udmfFlags, "repeatspecial", MLF_UDMF_repeatspecial);
-
-		if (inst.conf.features.pass_through)
+		if(inst.conf.features.pass_through)
 			WrFlag(lump, ld->flags, "passuse", MLF_Boom_PassThru);
+
+		WrFlag(lump, ld->flags, "monsteractivate", MLF_ZDoom_MonCanActivate);
+		WrFlag(lump, ld->flags, "blockplayers", MLF_ZDoom_BlockPlayers);
+		WrFlag(lump, ld->flags, "blockeverything", MLF_ZDoom_BlockEverything);
+
+		for(const UDMFLineStringMapping *mapping = &udmfLineStringMapping[0]; mapping->name; ++mapping)
+		{
+			if(!y_stricmp(mapping->name, "passuse") && inst.conf.features.pass_through)
+				continue;
+			WrFlag(lump, ld->udmfFlags, mapping->name, mapping->value);
+		}
 
 		if (inst.conf.features.midtex_3d)
 			WrFlag(lump, ld->flags, "midtex3d", MLF_Eternity_3DMidTex);
@@ -895,8 +1090,9 @@ static void UDMF_WriteSideDefs(const Document &doc, Lump_c *lump)
 	}
 }
 
-static void UDMF_WriteSectors(const Document &doc, Lump_c *lump)
+static void UDMF_WriteSectors(const Instance &inst, Lump_c *lump)
 {
+	const Document &doc = inst.level;
 	for (int i = 0 ; i < doc.numSectors(); i++)
 	{
 		lump->Printf("sector // %d\n", i);
@@ -904,19 +1100,39 @@ static void UDMF_WriteSectors(const Document &doc, Lump_c *lump)
 
 		const auto sec = doc.sectors[i];
 
-		lump->Printf("heightfloor = %d;\n", sec->floorh);
-		lump->Printf("heightceiling = %d;\n", sec->ceilh);
+		if(sec->floorh)
+			lump->Printf("heightfloor = %d;\n", sec->floorh);
+		if(sec->ceilh)
+			lump->Printf("heightceiling = %d;\n", sec->ceilh);
 
 		// use NormalizeTex to ensure no double quote
 
 		lump->Printf("texturefloor = \"%s\";\n", NormalizeTex(sec->FloorTex()).c_str());
 		lump->Printf("textureceiling = \"%s\";\n", NormalizeTex(sec->CeilTex()).c_str());
 
-		lump->Printf("lightlevel = %d;\n", sec->light);
+		if(sec->light != 160)
+			lump->Printf("lightlevel = %d;\n", sec->light);
 		if (sec->type != 0)
 			lump->Printf("special = %d;\n", sec->type);
-		if (sec->tag != 0)
-			lump->Printf("id = %d;\n", sec->tag);
+		bool first = true;
+		std::string moreIDsString;
+		for(int tag : sec->tags)
+		{
+			if(first)
+			{
+				if(tag != 0)
+					lump->Printf("id = %d;\n", tag);
+				first = false;
+			}
+			else if(inst.conf.features.udmf_more_ids)
+			{
+				if(!moreIDsString.empty())
+					moreIDsString.push_back(' ');
+				moreIDsString += std::to_string(tag);
+			}
+		}
+		if(!moreIDsString.empty())
+			lump->Printf("moreids = \"%s\";\n", moreIDsString.c_str());
 
 		lump->Printf("}\n\n");
 	}
@@ -929,9 +1145,9 @@ void Instance::UDMF_SaveLevel(const LoadingData& loading, Wad_file& wad) const
 	UDMF_WriteInfo(loading, &lump);
 	UDMF_WriteThings(*this, &lump);
 	UDMF_WriteVertices(level, &lump);
-	UDMF_WriteLineDefs(*this, &lump);
+	UDMF_WriteSectors(*this, &lump);
 	UDMF_WriteSideDefs(level, &lump);
-	UDMF_WriteSectors(level, &lump);
+	UDMF_WriteLineDefs(*this, &lump);
 
 	wad.AddLump("ENDMAP");
 }

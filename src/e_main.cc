@@ -465,11 +465,13 @@ void Instance::MapStuff_NotifyChange(ObjType type, int objnum, Field field)
 				Subdiv_InvalidateAll();
 
 
-			if (type == ObjType::sectors && (field == Sector::F_FLOORH || field == Sector::F_CEILH))
-				Subdiv_InvalidateAll();
 		},
 		[this, type](int LineDef::*field) {
 			if (type == ObjType::linedefs && (field == &LineDef::left || field == &LineDef::right || field == &LineDef::start || field == &LineDef::end))
+				Subdiv_InvalidateAll();
+		},
+		[this, type](int Sector::*field) {
+			if (type == ObjType::sectors && (field == &Sector::floorh || field == &Sector::ceilh))
 				Subdiv_InvalidateAll();
 		},
 		[](auto arg) {}

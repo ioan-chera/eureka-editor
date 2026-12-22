@@ -4,6 +4,7 @@
 //
 //  Eureka DOOM Editor
 //
+//  Copyright (C) 2026      Ioan Chera
 //  Copyright (C) 2013-2016 Andrew Apted
 //  Copyright (C) 1997-2001 Id Software, Inc.
 //
@@ -136,7 +137,7 @@ rgba_color_t * TGA_DecodeImage(const byte *buffer, size_t length,
 			return NULL;
 		}
 
-		if (targa_header.colormap_length > 256)
+		if (targa_header.colormap_start + targa_header.colormap_length > 256)
 		{
 			gLog.printf("Bad tga file: too many colors (over 256)\n");
 			return NULL;

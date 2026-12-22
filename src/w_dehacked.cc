@@ -276,9 +276,9 @@ static void read(std::istream &is, ConfigData &config)
 				continue;
 			int newthingid = -1;
 
-			if (dehnum < (int)lengthof(THING_NUM_TO_TYPE))
+			if (dehnum < (int)lengthof(THING_NUM_TO_TYPE) && dehnum >= 0)
 				newthingid = THING_NUM_TO_TYPE[dehnum];
-			if(dehnum < (int)lengthof(THING_NUM_TO_SPRITE))
+			if(dehnum < (int)lengthof(THING_NUM_TO_SPRITE) && dehnum >= 0)
 				newthing.spawnframenum = THING_NUM_TO_SPRITE[dehnum];
 
 			int oldthingid = newthingid;
@@ -309,7 +309,7 @@ static void read(std::istream &is, ConfigData &config)
 				continue;
 			frame_t frame = {};
 
-			if (framenum < (int)(lengthof(FRAMES) - 1))
+			if (framenum < (int)(lengthof(FRAMES) - 1) && framenum >= 0)
 				frame = FRAMES[framenum]; //Init with default value
 
 			else
@@ -326,7 +326,7 @@ static void read(std::istream &is, ConfigData &config)
 		{
 			morelines = M_ReadTextLine(dehline, is);
 
-			if (morelines)
+			if (morelines && dehline.length() >= 8)
 			{
 				SString oldname = dehline.substr(0, 4);
 				SString newname = dehline.substr(4, 4);
@@ -346,6 +346,7 @@ static void read(std::istream &is, ConfigData &config)
 				if(count < 3)
 				{
 					gLog.printf("Invalid [SPRITES] syntax, found only %d words\n", count);
+					morelines = M_ReadTextLine(dehline, is);
 					continue;
 				}
 				int spritenum = atoi(tokens[0]);
@@ -364,7 +365,7 @@ static void read(std::istream &is, ConfigData &config)
 		if (spawn_frames.find(spawnframenum) != spawn_frames.end())
 			spawnframe = spawn_frames[spawnframenum];
 
-		else if (spawnframenum < (int)(lengthof(FRAMES) - 1))
+		else if (spawnframenum < (int)(lengthof(FRAMES) - 1) && spawnframenum >= 0)
 			spawnframe = FRAMES[spawnframenum]; //Get default
 
 		else
@@ -379,7 +380,7 @@ static void read(std::istream &is, ConfigData &config)
 
 		if (dsdhacked_sprites.find(spawnframe.spritenum) != dsdhacked_sprites.end())
 			sprite = dsdhacked_sprites[spawnframe.spritenum];
-		else if (spawnframe.spritenum < (int)lengthof(SPRITE_BY_INDEX))
+		else if (spawnframe.spritenum < (int)lengthof(SPRITE_BY_INDEX) && spawnframe.spritenum >= 0)
 			sprite = SPRITE_BY_INDEX[spawnframe.spritenum];
 		else if (spawnframe.spritenum < (int)(lengthof(SPRITE_BY_INDEX) + 10))
 			sprite = "SP0" + std::to_string(spawnframe.spritenum - lengthof(SPRITE_BY_INDEX));

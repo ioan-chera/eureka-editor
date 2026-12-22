@@ -1,6 +1,7 @@
 //------------------------------------------------------------------------
 //
-//  AJ-BSP  Copyright (C) 2000-2019  Andrew Apted, et al
+//  AJ-BSP  Copyright (C) 2026       Ioan Chera
+//          Copyright (C) 2000-2019  Andrew Apted, et al
 //          Copyright (C) 1994-1998  Colin Reed
 //          Copyright (C) 1997-1998  Lee Killough
 //
@@ -270,7 +271,7 @@ static inline void ComputeIntersection(seg_t *seg, seg_t *part,
 
 
 static void AddIntersection(intersection_t ** cut_list,
-		vertex_t *vert, seg_t *part, bool self_ref)
+		const vertex_t *vert, seg_t *part, bool self_ref)
 {
 	bool open_before = VertexCheckOpen(vert, -part->pdx, -part->pdy);
 	bool open_after  = VertexCheckOpen(vert,  part->pdx,  part->pdy);
@@ -339,7 +340,7 @@ static void AddIntersection(intersection_t ** cut_list,
 //
 // Returns true if a "bad seg" was found early.
 //
-int LevelData::EvalPartitionWorker(quadtree_c *tree, seg_t *part,
+bool LevelData::EvalPartitionWorker(const quadtree_c *tree, const seg_t *part,
 		int best_cost, eval_info_t *info)
 {
 	double qnty;
@@ -371,7 +372,7 @@ int LevelData::EvalPartitionWorker(quadtree_c *tree, seg_t *part,
 
 	/* check partition against all Segs */
 
-	seg_t *check;
+	const seg_t *check;
 
 	for (check=tree->list ; check ; check=check->next)
 	{
@@ -514,7 +515,7 @@ int LevelData::EvalPartitionWorker(quadtree_c *tree, seg_t *part,
 	{
 		if (tree->subs[c] && !tree->subs[c]->Empty())
 		{
-			if (EvalPartitionWorker(tree->subs[c], part, best_cost, info))
+			if (EvalPartitionWorker(tree->subs[c].get(), part, best_cost, info))
 				return true;
 		}
 	}
@@ -531,7 +532,7 @@ int LevelData::EvalPartitionWorker(quadtree_c *tree, seg_t *part,
 // Returns the computed cost, or a negative value if the seg should be
 // skipped altogether.
 //
-int LevelData::EvalPartition(quadtree_c *tree, seg_t *part, int best_cost)
+int LevelData::EvalPartition(const quadtree_c *tree, seg_t *part, int best_cost)
 {
 	eval_info_t info;
 
@@ -587,7 +588,7 @@ int LevelData::EvalPartition(quadtree_c *tree, seg_t *part, int best_cost)
 }
 
 
-static void EvaluateFastWorker(quadtree_c *tree,
+static void EvaluateFastWorker(const quadtree_c *tree,
 		seg_t **best_H, seg_t **best_V, int mid_x, int mid_y)
 {
 	seg_t *part;
@@ -638,13 +639,13 @@ static void EvaluateFastWorker(quadtree_c *tree,
 	{
 		if (tree->subs[c] && !tree->subs[c]->Empty())
 		{
-			EvaluateFastWorker(tree->subs[c], best_H, best_V, mid_x, mid_y);
+			EvaluateFastWorker(tree->subs[c].get(), best_H, best_V, mid_x, mid_y);
 		}
 	}
 }
 
 
-seg_t *LevelData::FindFastSeg(quadtree_c *tree)
+seg_t *LevelData::FindFastSeg(const quadtree_c *tree)
 {
 	seg_t *best_H = NULL;
 	seg_t *best_V = NULL;
@@ -679,8 +680,8 @@ seg_t *LevelData::FindFastSeg(quadtree_c *tree)
 
 
 /* returns false if cancelled */
-bool LevelData::PickNodeWorker(quadtree_c *part_list,
-		quadtree_c *tree, seg_t ** best, int *best_cost)
+bool LevelData::PickNodeWorker(const quadtree_c *part_list,
+		const quadtree_c *tree, seg_t ** best, int *best_cost)
 {
 	// try each partition
 	for (seg_t *part=part_list->list ; part ; part = part->next)
@@ -717,7 +718,7 @@ bool LevelData::PickNodeWorker(quadtree_c *part_list,
 	{
 		if (part_list->subs[c] && !part_list->subs[c]->Empty())
 		{
-			PickNodeWorker(part_list->subs[c], tree, best, best_cost);
+			PickNodeWorker(part_list->subs[c].get(), tree, best, best_cost);
 		}
 	}
 
@@ -728,7 +729,7 @@ bool LevelData::PickNodeWorker(quadtree_c *part_list,
 //
 // Find the best seg in the seg_list to use as a partition line.
 //
-seg_t *LevelData::PickNode(quadtree_c *tree, int depth)
+seg_t *LevelData::PickNode(const quadtree_c *tree, int depth)
 {
 	seg_t *best=NULL;
 
@@ -896,15 +897,15 @@ void LevelData::SeparateSegs(quadtree_c *tree, seg_t *part,
 	// recursively handle sub-blocks
 	if (tree->subs[0])
 	{
-		SeparateSegs(tree->subs[0], part, left_list, right_list, cut_list);
-		SeparateSegs(tree->subs[1], part, left_list, right_list, cut_list);
+		SeparateSegs(tree->subs[0].get(), part, left_list, right_list, cut_list);
+		SeparateSegs(tree->subs[1].get(), part, left_list, right_list, cut_list);
 	}
 
 	// this quadtree_c is empty now
 }
 
 
-void FindLimits2(seg_t *list, bbox_t *bbox)
+void FindLimits2(const seg_t *list, bbox_t *bbox)
 {
 	// empty list?
 	if (list == NULL)
@@ -1196,9 +1197,7 @@ void node_t::SetPartition(LevelData &lev_data, const seg_t *part)
 
 quadtree_c::quadtree_c(int _x1, int _y1, int _x2, int _y2) :
 	x1(_x1), y1(_y1),
-	x2(_x2), y2(_y2),
-	real_num(0), mini_num(0),
-	list(NULL)
+	x2(_x2), y2(_y2)
 {
 	int dx = x2 - x1;
 	int dy = y2 - y1;
@@ -1206,26 +1205,17 @@ quadtree_c::quadtree_c(int _x1, int _y1, int _x2, int _y2) :
 	if (dx <= 320 && dy <= 320)
 	{
 		// leaf node
-		subs[0] = NULL;
-		subs[1] = NULL;
 	}
 	else if (dx >= dy)
 	{
-		subs[0] = new quadtree_c(x1, y1, x1 + dx/2, y2);
-		subs[1] = new quadtree_c(x1 + dx/2, y1, x2, y2);
+		subs[0] = std::make_unique<quadtree_c>(x1, y1, x1 + dx/2, y2);
+		subs[1] = std::make_unique<quadtree_c>(x1 + dx/2, y1, x2, y2);
 	}
 	else
 	{
-		subs[0] = new quadtree_c(x1, y1, x2, y1 + dy/2);
-		subs[1] = new quadtree_c(x1, y1 + dy/2, x2, y2);
+		subs[0] = std::make_unique<quadtree_c>(x1, y1, x2, y1 + dy/2);
+		subs[1] = std::make_unique<quadtree_c>(x1, y1 + dy/2, x2, y2);
 	}
-}
-
-
-quadtree_c::~quadtree_c()
-{
-	if (subs[0] != NULL) delete subs[0];
-	if (subs[1] != NULL) delete subs[1];
 }
 
 
@@ -1313,7 +1303,7 @@ void quadtree_c::ConvertToList(seg_t **_list)
 }
 
 
-seg_t *LevelData::CreateOneSeg(int line, vertex_t *start, vertex_t *end,
+seg_t *LevelData::CreateOneSeg(int line, const vertex_t *start, const vertex_t *end,
 		int sidedef, int what_side /* 0 or 1 */)
 {
 	const SideDef *sd = NULL;
@@ -1412,11 +1402,11 @@ seg_t *LevelData::CreateSegs()
 }
 
 
-static quadtree_c *TreeFromSegList(seg_t *list, const bbox_t *bounds)
+static quadtree_c TreeFromSegList(seg_t *list, const bbox_t *bounds)
 {
-	quadtree_c *tree = new quadtree_c(bounds->minx, bounds->miny, bounds->maxx, bounds->maxy);
+	quadtree_c tree(bounds->minx, bounds->miny, bounds->maxx, bounds->maxy);
 
-	tree->AddList(list);
+	tree.AddList(list);
 
 	return tree;
 }
@@ -1699,11 +1689,10 @@ build_result_e LevelData::BuildNodes(seg_t *list, bbox_t *bounds /* output */,
 	// determine bounds of segs
 	FindLimits2(list, bounds);
 
-	quadtree_c *tree = TreeFromSegList(list, bounds);
-
+	quadtree_c tree = TreeFromSegList(list, bounds);
 
 	/* pick partition line  None indicates convexicity */
-	seg_t *part = PickNode(tree, depth);
+	seg_t *part = PickNode(&tree, depth);
 
 	if (part == NULL)
 	{
@@ -1711,9 +1700,7 @@ build_result_e LevelData::BuildNodes(seg_t *list, bbox_t *bounds /* output */,
 		gLog.debugPrintf("Build: CONVEX\n");
 #   endif
 
-		*S = CreateSubsector(tree);
-
-		delete tree;
+		*S = CreateSubsector(&tree);
 
 		if (cur_info->cancelled)
 			return BUILD_Cancelled;
@@ -1734,10 +1721,7 @@ build_result_e LevelData::BuildNodes(seg_t *list, bbox_t *bounds /* output */,
 	seg_t *rights = NULL;
 	intersection_t *cut_list = NULL;
 
-	SeparateSegs(tree, part, &lefts, &rights, &cut_list);
-
-	delete tree;
-	tree = NULL;
+	SeparateSegs(&tree, part, &lefts, &rights, &cut_list);
 
 	/* sanity checks... */
 	if (rights == NULL)

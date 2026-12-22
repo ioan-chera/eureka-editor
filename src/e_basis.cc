@@ -378,7 +378,7 @@ bool Basis::change(ObjType type, int objnum, Field field, Value value)
 	op.objtype = type;
 	op.field = field;
 	op.objnum = objnum;
-	op.value = value;
+	op.value = std::move(value);
 
 	SYS_ASSERT(mCurrentGroup.isActive());
 
@@ -414,24 +414,44 @@ bool Basis::changeVertex(int vert, double Vertex::*field, double value)
 
 	return change(ObjType::vertices, vert, field, value);
 }
+bool Basis::changeVertex(int vert, std::optional<double> Vertex::*field, std::optional<double> value)
+{
+	SYS_ASSERT(vert >= 0 && vert < doc.numVertices());
+
+	return change(ObjType::vertices, vert, field, value);
+}
 
 //
 // Change sector
 //
-bool Basis::changeSector(int sec, Sector::IntAddress field, int value)
+bool Basis::changeSector(int sec, int Sector::*field, int value)
 {
 	SYS_ASSERT(sec >= 0 && sec < doc.numSectors());
 
 	return change(ObjType::sectors, sec, field, value);
 }
-bool Basis::changeSector(int sec, Sector::StringIDAddress field, StringID value)
+bool Basis::changeSector(int sec, StringID Sector::*field, StringID value)
 {
 	SYS_ASSERT(sec >= 0 && sec < doc.numSectors());
 
-	inst.recent_flats.insert(BA_GetString(value));
+	if(field == &Sector::floor_tex || field == &Sector::ceil_tex)
+		inst.recent_flats.insert(BA_GetString(value));
 
-	return change(ObjType::sectors, sec, field, value.get());
+	return change(ObjType::sectors, sec, field, value);
 }
+bool Basis::changeSector(int sec, std::set<int> Sector::*field, const std::set<int> &value)
+{
+	SYS_ASSERT(sec >= 0 && sec < doc.numSectors());
+
+	return change(ObjType::sectors, sec, field, value);
+}
+bool Basis::changeSector(int sec, std::set<int> Sector::*field, std::set<int> &&value)
+{
+	SYS_ASSERT(sec >= 0 && sec < doc.numSectors());
+
+	return change(ObjType::sectors, sec, field, std::move(value));
+}
+
 
 //
 // Change sidedef
@@ -465,6 +485,25 @@ bool Basis::changeLinedef(int line, unsigned LineDef::*field, unsigned value)
 	SYS_ASSERT(line >= 0 && line < doc.numLinedefs());
 
 	return change(ObjType::linedefs, line, field, value);
+}
+bool Basis::changeLinedef(int line, std::set<int> LineDef::*field, const std::set<int> &value)
+{
+	SYS_ASSERT(line >= 0 && line < doc.numLinedefs());
+
+	return change(ObjType::linedefs, line, field, value);
+}
+bool Basis::changeLinedef(int line, std::set<int> LineDef::*field, std::set<int> &&value)
+{
+	SYS_ASSERT(line >= 0 && line < doc.numLinedefs());
+
+	return change(ObjType::linedefs, line, field, std::move(value));
+}
+bool Basis::changeLinedef(int line, LineDef::AutoMapStyle LineDef::*field, LineDef::AutoMapStyle value)
+{
+	SYS_ASSERT(line >= 0 && line < doc.numLinedefs());
+
+	return change(ObjType::linedefs, line, field, std::move(value));
+
 }
 
 //
@@ -648,6 +687,42 @@ void Basis::EditUnit::rawChange(Basis &basis)
 			}
 			std::swap(pos[field], std::get<int>(value));
 		},
+		[&basis, this](int Sector::*field) {
+			switch(objtype)
+			{
+				case ObjType::sectors:
+					std::swap(basis.doc.sectors[objnum].get()->*field, std::get<int>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(sectorInt): bad objtype %u\n",
+							 (unsigned)objtype);
+					break;
+			}
+		},
+		[&basis, this](StringID Sector::*field) {
+			switch(objtype)
+			{
+				case ObjType::sectors:
+					std::swap(basis.doc.sectors[objnum].get()->*field, std::get<StringID>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(sectorStringID): bad objtype %u\n",
+							 (unsigned)objtype);
+					break;
+			}
+		},
+		[&basis, this](std::set<int> Sector::*field) {
+			switch(objtype)
+			{
+				case ObjType::sectors:
+					std::swap(basis.doc.sectors[objnum].get()->*field, std::get<std::set<int>>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(sectorIntSet): bad objtype %u\n",
+							 (unsigned)objtype);
+					break;
+			}
+		},
 		[&basis, this](int Thing::*field) {
 			switch(objtype)
 			{
@@ -681,6 +756,17 @@ void Basis::EditUnit::rawChange(Basis &basis)
 					break;
 			}
 		},
+		[&basis, this](std::optional<double> Vertex::*field) {
+			switch(objtype)
+			{
+				case ObjType::vertices:
+					std::swap(basis.doc.vertices[objnum].get()->*field, std::get<std::optional<double>>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(vertexOptionalDouble): bad objtype %u\n", (unsigned)objtype);
+					break;
+			}
+		},
 		[&basis, this](int LineDef::*field) {
 			switch(objtype)
 			{
@@ -692,11 +778,33 @@ void Basis::EditUnit::rawChange(Basis &basis)
 					break;
 			}
 		},
+		[&basis, this](LineDef::AutoMapStyle LineDef::*field) {
+			switch(objtype)
+			{
+				case ObjType::linedefs:
+					std::swap(basis.doc.linedefs[objnum].get()->*field, std::get<LineDef::AutoMapStyle>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(linedefInt): bad objtype %u\n", (unsigned)objtype);
+					break;
+			}
+		},
 		[&basis, this](unsigned LineDef::*field) {
 			switch(objtype)
 			{
 				case ObjType::linedefs:
 					std::swap(basis.doc.linedefs[objnum].get()->*field, std::get<unsigned>(value));
+					break;
+				default:
+					BugError("Basis::EditOperation::rawChange(linedefUnsigned): bad objtype %u\n", (unsigned)objtype);
+					break;
+			}
+		},
+		[&basis, this](std::set<int> LineDef::*field) {
+			switch(objtype)
+			{
+				case ObjType::linedefs:
+					std::swap(basis.doc.linedefs[objnum].get()->*field, std::get<std::set<int>>(value));
 					break;
 				default:
 					BugError("Basis::EditOperation::rawChange(linedefUnsigned): bad objtype %u\n", (unsigned)objtype);

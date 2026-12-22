@@ -251,10 +251,11 @@ else()
     message(STATUS "Using fetch-content FLTK for portability.")
     include(FetchContent)
 
+    # Snapshot from master. Latest release is too old by now.
     FetchContent_Declare(
         FLTK
-        GIT_REPOSITORY https://github.com/ioan-chera/fltk.git
-        GIT_TAG e0c419c286d0c21910dd46de1680aee6cb7128b9    # branch-1.4-eureka-fix
+        GIT_REPOSITORY https://github.com/fltk/fltk.git
+        GIT_TAG 09056d97eefd77fba93c72defa85a6e9fd30f7a4
         EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(FLTK)

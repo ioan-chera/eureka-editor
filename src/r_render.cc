@@ -1255,10 +1255,10 @@ void Instance::StoreSelectedFlat(StringID new_tex)
 			byte parts = edit.Selected->get_ext(*it);
 
 			if (parts == 1 || (parts & PART_FLOOR))
-				op.changeSector(*it, Sector::F_FLOOR_TEX, new_tex);
+				op.changeSector(*it, &Sector::floor_tex, new_tex);
 
 			if (parts == 1 || (parts & PART_CEIL))
-				op.changeSector(*it, Sector::F_CEIL_TEX, new_tex);
+				op.changeSector(*it, &Sector::ceil_tex, new_tex);
 		}
 	}
 
@@ -1290,10 +1290,10 @@ void Instance::StoreDefaultedFlats()
 			byte parts = edit.Selected->get_ext(*it);
 
 			if (parts == 1 || (parts & PART_FLOOR))
-				op.changeSector(*it, Sector::F_FLOOR_TEX, floor_tex);
+				op.changeSector(*it, &Sector::floor_tex, floor_tex);
 
 			if (parts == 1 || (parts & PART_CEIL))
-				op.changeSector(*it, Sector::F_CEIL_TEX, ceil_tex);
+				op.changeSector(*it, &Sector::ceil_tex, ceil_tex);
 		}
 	}
 

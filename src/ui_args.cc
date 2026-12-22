@@ -172,13 +172,18 @@ void UI_ArgField::updateOptions()
 	{
 		valwithoutflag &= ~entry.number;
 	}
+	tooltip("");
 	for(size_t i = 0; i < argType.options.size(); ++i)
 	{
 		int flags = FL_MENU_RADIO;
 		if(i + 1 == argType.options.size() && !argType.flags.empty())
 			flags |= FL_MENU_DIVIDER;
 		if(valwithoutflag == argType.options[i].number)
+		{
 			flags |= FL_MENU_VALUE;
+			if(atoi(argType.options[i].name) != argType.options[i].number)
+				copy_tooltip(argType.options[i].name.c_str());
+		}
 
 		buttonItems.push_back({ .text = argType.options[i].name.c_str(), .flags = flags });
 		buttonItems.back().callback(optionCallback, this);
@@ -219,13 +224,16 @@ void UI_ArgField::textcolor(Fl_Color n)
 void UI_ArgField::setInputValue(const char *value)
 {
 	fixUp.setInputValue(input, value);
+	input->insert_position(0);
 }
 
 void UI_ArgField::setAsTag(const Document &doc)
 {
 	std::set<int> tags;
 	for(const auto &sector : doc.sectors)
-		tags.insert(sector->tag);
+		for(int tag : sector->tags)
+			if(tag)
+				tags.insert(tag);
 	makeTagList(tags);
 }
 
@@ -236,15 +244,19 @@ void UI_ArgField::setAsLineID(const Document &doc, const ConfigData &config)
 	{
 		const LineDef &line = *doc.linedefs[i];
 		SpecialTagInfo linfo;
-		int lineid = 0;
+		std::set<int> lineidsToAdd;
 		if(getSpecialTagInfo(ObjType::linedefs, i, line.type, &line, config, linfo) &&
 		   linfo.selflineid >= 1)
 		{
-			lineid = linfo.selflineid;
+			lineidsToAdd.insert(linfo.selflineid);
 		}
-		else if(line.lineid >= 1)
-			lineid = line.lineid;
-		lineids.insert(lineid);
+		else if(!line.lineids.empty())
+		{
+			for(int lineid : line.lineids)
+				if(lineid >= 1)
+					lineidsToAdd.insert(lineid);
+		}
+		lineids.insert(lineidsToAdd.begin(), lineidsToAdd.end());
 	}
 	makeTagList(lineids);
 }
@@ -285,6 +297,23 @@ void UI_ArgField::setAsGeneric()
 	updateOptions();
 }
 
+void UI_ArgField::setAsLock(const std::vector<KeyType> &types)
+{
+	if(types.empty() || (types.size() == 1 && !types[0].id))
+	{
+		setAsGeneric();
+		return;
+	}
+	argType.flags.clear();
+	argType.options.clear();
+	argType.options.reserve(types.size());
+	for(const KeyType &type : types)
+	{
+		argType.options.push_back(ArgType::Entry { .number = type.id, .name = type.label });
+	}
+	updateOptions();
+}
+
 void UI_ArgField::setAsCustom(const ArgType &type)
 {
 	argType = type;
@@ -307,13 +336,17 @@ void UI_ArgField::updateFlags()
 	{
 		valwithoutflag &= ~entry.number;
 	}
+	tooltip("");
 	for(size_t i = 0; i < argType.options.size(); ++i)
 	{
 		if(valwithoutflag == argType.options[i].number)
 		{
 			buttonItems[i].flags |= FL_MENU_VALUE;
-			break;
+			if(atoi(argType.options[i].name) != argType.options[i].number)
+				copy_tooltip(argType.options[i].name.c_str());
 		}
+		else
+			buttonItems[i].flags &= ~FL_MENU_VALUE;
 	}
 	for(size_t i = 0; i < argType.flags.size(); ++i)
 	{
@@ -370,11 +403,10 @@ void UI_ArgField::optionCallback(Fl_Widget *widget, void *context)
 		field->button->popup();
 }
 
-UI_ArgsBox::UI_ArgsBox(int X, int Y, PanelFieldFixUp &fixUp, const Document &doc) : Fl_Flex(X, Y, PANEL_WIDTH - 2 * NOMBRE_INSET -
-											   2 * PANEL_INSET,
-												(fl_font(FL_HELVETICA, ARG_DEFAULT_LABEL_SIZE),
-												 TYPE_INPUT_HEIGHT + fl_height()),
-											   Fl_Flex::HORIZONTAL), doc(doc)
+UI_ArgsBox::UI_ArgsBox(int X, int Y, PanelFieldFixUp &fixUp, const Document &doc) :
+		Fl_Flex(X, Y, PANEL_WIDTH - 2 * NOMBRE_INSET - 2 * PANEL_INSET,
+				(fl_font(FL_HELVETICA, ARG_DEFAULT_LABEL_SIZE), TYPE_INPUT_HEIGHT + fl_height()),
+				Fl_Flex::HORIZONTAL), doc(doc)
 {
 	margin(0, 0, 0, h() - TYPE_INPUT_HEIGHT);
 	gap(INPUT_SPACING);
@@ -532,6 +564,9 @@ void UI_ArgsBox::setLabel(int index, const SString &text, SpecialArgType type,
 			break;
 		case SpecialArgType::boolean:
 			input->setAsBoolean();
+			break;
+		case SpecialArgType::lock:
+			input->setAsLock(config.key_types);
 			break;
 		case SpecialArgType::custom:
 		{

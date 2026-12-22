@@ -714,7 +714,7 @@ vertex_t *LevelData::NewVertexFromSplitSeg(seg_t *seg, double x, double y)
 }
 
 
-vertex_t *LevelData::NewVertexDegenerate(vertex_t *start, vertex_t *end)
+vertex_t *LevelData::NewVertexDegenerate(const vertex_t *start, const vertex_t *end)
 {
 	// this is only called when rounding off the BSP tree and
 	// all the segs are degenerate (zero length), hence we need
@@ -754,7 +754,7 @@ vertex_t *LevelData::NewVertexDegenerate(vertex_t *start, vertex_t *end)
 }
 
 
-bool VertexCheckOpen(vertex_t *vert, double dx, double dy)
+bool VertexCheckOpen(const vertex_t *vert, double dx, double dy)
 {
 	if (vert->overlap)
 		vert = vert->overlap;

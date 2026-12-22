@@ -33,6 +33,20 @@ lineflag "impassable"  0x0001
 lineflag "block mons"  0x0002
 lineflag "sound block" 0x0040
 
+# https://www.doomworld.com/idgames/docs/editing/hexspc09
+locknumber 0 none
+locknumber 1 "steel key"
+locknumber 2 "cave key"
+locknumber 3 "axe key"
+locknumber 4 "fire key"
+locknumber 5 "emerald key"
+locknumber 6 "dungeon key"
+locknumber 7 "silver key"
+locknumber 8 "rusted key"
+locknumber 9 "horn key"
+locknumber 10 "swamp key"
+locknumber 11 "castle key"
+
 # Floors and lifts
 
 special 20 f "Floor_Lower"              :tag! :speed  dist
@@ -77,7 +91,7 @@ special 44 c "Ceiling_CrushStop"      :tag!
 special 10 d "Door_Close"   :tag! :speed
 special 11 d "Door_Open"    :tag  :speed
 special 12 d "Door_Raise"   :tag  :speed  :delay
-special 13 d "Door_LockedRaise"  :tag  :speed  :delay  lock
+special 13 d "Door_LockedRaise"  :tag  :speed  :delay :lock
 
 # Lighting
 
@@ -124,7 +138,7 @@ special 95 e "Elevator_Lower"    :tag! :speed  dist
 special 96 e "Elevator_Raise"    :tag! :speed  dist
 
 special 80 k "ACS_Execute"       script  map  param1  param2  param3
-special 83 k "ACS_LockedExecute" script  map  param1  param2  lock
+special 83 k "ACS_LockedExecute" script  map  param1  param2  :lock
 special 81 k "ACS_Suspend"       script  map
 special 82 k "ACS_Terminate"     script  map
 

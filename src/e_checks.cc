@@ -843,7 +843,7 @@ static void Sectors_ClearUnknown(Instance &inst)
 	op.setMessage("cleared unknown sector types");
 
 	for (sel_iter_c it(sel) ; !it.done() ; it.next())
-		op.changeSector(*it, Sector::F_TYPE, 0);
+		op.changeSector(*it, &Sector::type, 0);
 }
 
 
@@ -908,7 +908,7 @@ static void Sectors_FixBadCeil(Document &doc)
 	{
 		if (doc.sectors[i]->ceilh < doc.sectors[i]->floorh)
 		{
-			op.changeSector(i, Sector::F_CEILH, doc.sectors[i]->floorh);
+			op.changeSector(i, &Sector::ceilh, doc.sectors[i]->floorh);
 		}
 	}
 }
@@ -1534,6 +1534,7 @@ static void Things_FindDuds(const Instance &inst, selection_c& list)
 			continue;
 
 		int skills  = T->options & (MTF_Easy | MTF_Medium | MTF_Hard);
+		int udmfskills = T->udmfflags & (MTF_UDMF_skill1 | MTF_UDMF_skill5);
 		int modes   = 1;
 		int classes = 1;
 
@@ -1551,7 +1552,8 @@ static void Things_FindDuds(const Instance &inst, selection_c& list)
 			classes = T->options & (MTF_Hexen_Cleric | MTF_Hexen_Fighter | MTF_Hexen_Mage);
 		}
 
-		if (skills == 0 || modes == 0 || classes == 0)
+		if ((skills == 0 && (inst.loaded.levelFormat != MapFormat::udmf || udmfskills == 0)) ||
+			modes == 0 || classes == 0)
 		{
 			if (! TH_always_spawned(inst, T->type))
 				list.set(n);
@@ -1571,7 +1573,7 @@ static void Things_ShowDuds(Instance &inst)
 }
 
 
-void Things_FixDuds(Instance &inst)
+static void Things_FixDuds(Instance &inst)
 {
 	EditOperation op(inst.level.basis);
 	op.setMessage("fixed unspawnable things");
@@ -1587,13 +1589,19 @@ void Things_FixDuds(Instance &inst)
 			continue;
 
 		int new_options = T->options;
+		int new_udmfflags = T->udmfflags;
 
 		int skills  = T->options & (MTF_Easy | MTF_Medium | MTF_Hard);
+		int udmfskills = T->udmfflags & (MTF_UDMF_skill1 | MTF_UDMF_skill5);
 		int modes   = 1;
 		int classes = 1;
 
-		if (skills == 0)
+		if (skills == 0 && (inst.loaded.levelFormat != MapFormat::udmf || udmfskills == 0))
+		{
 			new_options |= MTF_Easy | MTF_Medium | MTF_Hard;
+			if(inst.loaded.levelFormat == MapFormat::udmf)
+				new_udmfflags |= MTF_UDMF_skill1 | MTF_UDMF_skill5;
+		}
 
 		if (inst.loaded.levelFormat != MapFormat::doom)
 		{
@@ -1622,6 +1630,10 @@ void Things_FixDuds(Instance &inst)
 		{
 			op.changeThing(n, &Thing::options, new_options);
 		}
+		if (new_udmfflags != T->udmfflags)
+		{
+			op.changeThing(n, &Thing::udmfflags, new_udmfflags);
+		}
 	}
 }
 
@@ -1633,7 +1645,7 @@ static void CollectBlockingThings(std::vector<int>& list,
 {
 	for (int n = 0 ; n < inst.level.numThings() ; n++)
 	{
-		const auto T = inst.level.things[n];
+		const auto &T = inst.level.things[n];
 
 		const thingtype_t &info = inst.conf.getThingType(T->type);
 
@@ -1704,34 +1716,60 @@ static bool ThingStuckInThing(const Instance &inst, const Thing *T1, const thing
 	// check skill bits, except for players
 	int opt1 = T1->options;
 	int opt2 = T2->options;
+	int udmf1 = T1->udmfflags;
+	int udmf2 = T2->udmfflags;
 
+	static const int skillflags = MTF_Easy | MTF_Medium | MTF_Hard;
 	if (inst.loaded.levelFormat != MapFormat::doom)
 	{
-		if (info1->group == 'p') opt1 |= 0x7E7;
-		if (info2->group == 'p') opt2 |= 0x7E7;
+		const int classflags = MTF_Hexen_Fighter | MTF_Hexen_Cleric | MTF_Hexen_Mage;
+		const int modeflags = MTF_Hexen_SP | MTF_Hexen_COOP | MTF_Hexen_DM;
+		const int allflags = skillflags | classflags | modeflags;
+		static const int udmfskillflags = MTF_UDMF_skill1 | MTF_UDMF_skill5;
+		if (info1->group == 'p')
+		{
+			opt1 |= allflags;
+			udmf1 |= udmfskillflags;
+		}
+		if (info2->group == 'p')
+		{
+			opt2 |= allflags;
+			udmf2 |= udmfskillflags;
+		}
 
 		// check skill bits
-		if ((opt1 & opt2 & 0x07) == 0) return false;
+		if ((opt1 & opt2 & skillflags) == 0)
+		{
+			if (inst.loaded.levelFormat == MapFormat::udmf)
+			{
+				if((udmf1 & udmf2 & udmfskillflags) == 0)
+					return false;
+			}
+			else
+				return false;
+		}
 
 		// check class bits
-		if ((opt1 & opt2 & 0xE0) == 0) return false;
+		if ((opt1 & opt2 & classflags) == 0) return false;
 
 		// check game mode
-		if ((opt1 & opt2 & 0x700) == 0) return false;
+		if ((opt1 & opt2 & modeflags) == 0) return false;
 	}
 	else
 	{
 		// invert game-mode bits (MTF_Not_COOP etc)
-		opt1 ^= 0x70; opt2 ^= 0x70;
+		const int modeflags = MTF_Not_DM | MTF_Not_SP | MTF_Not_COOP;
+		opt1 ^= modeflags;
+		opt2 ^= modeflags;
 
-		if (info1->group == 'p') opt1 |= 0x77;
-		if (info2->group == 'p') opt2 |= 0x77;
+		if (info1->group == 'p') opt1 |= modeflags | skillflags;
+		if (info2->group == 'p') opt2 |= modeflags | skillflags;
 
 		// check skill bits
-		if ((opt1 & opt2 & 0x07) == 0) return false;
+		if ((opt1 & opt2 & skillflags) == 0) return false;
 
 		// check game mode
-		if ((opt1 & opt2 & 0x70) == 0) return false;
+		if ((opt1 & opt2 & modeflags) == 0) return false;
 	}
 
 	return true;
@@ -1803,7 +1841,7 @@ static void Things_FindStuckies(selection_c& list, const Instance &inst)
 
 	for (int n = 0 ; n < (int)blockers.size() ; n++)
 	{
-		const auto T = inst.level.things[blockers[n]];
+		const auto &T = inst.level.things[blockers[n]];
 
 		const thingtype_t &info = inst.conf.getThingType(T->type);
 
@@ -1812,7 +1850,7 @@ static void Things_FindStuckies(selection_c& list, const Instance &inst)
 
 		for (int n2 = n + 1 ; n2 < (int)blockers.size() ; n2++)
 		{
-			const auto T2 = inst.level.things[blockers[n2]];
+			const auto &T2 = inst.level.things[blockers[n2]];
 
 			const thingtype_t &info2 = inst.conf.getThingType(T2->type);
 
@@ -1906,7 +1944,6 @@ private:
 	Instance &inst;
 };
 
-
 CheckResult ChecksModule::checkThings(int min_severity) const
 {
 	UI_Check_Things *dialog = new UI_Check_Things(min_severity > 0, inst);
@@ -1963,7 +2000,7 @@ CheckResult ChecksModule::checkThings(int min_severity) const
 		Things_FindDuds(inst, sel);
 
 		if (sel.empty())
-			dialog->AddLine("No unspawnable things -- skill flags are OK");
+			dialog->AddLine("No unspawnable things " EN_DASH " skill flags are OK");
 		else
 		{
 			check_message = SString::printf("%d unspawnable things", sel.count_obj());
@@ -2003,19 +2040,19 @@ CheckResult ChecksModule::checkThings(int min_severity) const
 		}
 		else if (dm_num < inst.conf.miscInfo.min_dm_starts)
 		{
-			check_message = SString::printf("Found %d deathmatch starts -- need at least %d", dm_num,
+			check_message = SString::printf("Found %d deathmatch starts " EN_DASH " need at least %d", dm_num,
 				inst.conf.miscInfo.min_dm_starts);
 			dialog->AddLine(check_message, 1);
 		}
 		else if (dm_num > inst.conf.miscInfo.max_dm_starts)
 		{
-			check_message = SString::printf("Found %d deathmatch starts -- maximum is %d", dm_num,
+			check_message = SString::printf("Found %d deathmatch starts " EN_DASH " maximum is %d", dm_num,
 				inst.conf.miscInfo.max_dm_starts);
 			dialog->AddLine(check_message, 2);
 		}
 		else
 		{
-			check_message = SString::printf("Found %d deathmatch starts -- OK", dm_num);
+			check_message = SString::printf("Found %d deathmatch starts " EN_DASH " OK", dm_num);
 			dialog->AddLine(check_message);
 		}
 
@@ -2975,16 +3012,17 @@ void ChecksModule::tagsUsedRange(int *min_tag, int *max_tag) const
 
 	for (i = 0 ; i < doc.numSectors() ; i++)
 	{
-		int tag = doc.sectors[i]->tag;
-
-		// ignore special tags
-		if (inst.conf.features.tag_666 != Tag666Rules::disabled && (tag == 666 || tag == 667))
-			continue;
-
-		if (tag > 0)
+		for(int tag : doc.sectors[i]->tags)
 		{
-			*min_tag = std::min(*min_tag, tag);
-			*max_tag = std::max(*max_tag, tag);
+			// ignore special tags
+			if (inst.conf.features.tag_666 != Tag666Rules::disabled && (tag == 666 || tag == 667))
+				continue;
+
+			if (tag > 0)
+			{
+				*min_tag = std::min(*min_tag, tag);
+				*max_tag = std::max(*max_tag, tag);
+			}
 		}
 	}
 
@@ -2996,11 +3034,12 @@ void ChecksModule::tagsUsedRange(int *min_tag, int *max_tag) const
 }
 
 
-void ChecksModule::tagsApplyNewValue(int new_tag)
+void ChecksModule::tagsApplyNewValue(const std::set<int> &tags, bool add)
 {
 	// uses the current selection (caller must set it up)
 
 	bool changed = false;
+	std::optional<int> singleTagApplied;
 
 	{
 		EditOperation op(doc.basis);
@@ -3010,12 +3049,76 @@ void ChecksModule::tagsApplyNewValue(int new_tag)
 		{
 			if (inst.edit.mode == ObjType::linedefs)
 			{
-				op.changeLinedef(*it, inst.loaded.levelFormat == MapFormat::udmf ? &LineDef::lineid : &LineDef::arg1, new_tag);
+				int firstTag = tags.empty() ? inst.loaded.levelFormat == MapFormat::udmf ? -1 : 0 :
+						*tags.begin();
+				if(inst.loaded.levelFormat == MapFormat::udmf)
+				{
+					if(inst.conf.features.udmf_more_ids)
+					{
+						if(add)
+						{
+							std::set<int> newset = doc.linedefs[*it]->lineids;
+							
+							newset.insert(tags.begin(), tags.end());
+							if(newset.size() == 1 && *newset.begin() == -1)
+								newset.clear();
+							op.changeLinedef(*it, &LineDef::lineids, std::move(newset));
+						}
+						else
+						{
+							if(tags.size() == 1 && *tags.begin() == -1)
+								op.changeLinedef(*it, &LineDef::lineids, std::set<int>{});
+							else
+								op.changeLinedef(*it, &LineDef::lineids, tags);
+						}
+					}
+					else	// no way to "add", so the add option is ignored here
+					{
+						if(firstTag == -1)
+							op.changeLinedef(*it, &LineDef::lineids, std::set<int>{});
+						else
+							op.changeLinedef(*it, &LineDef::lineids, std::set<int>{ firstTag });
+						singleTagApplied = firstTag;
+					}
+				}
+				else
+				{
+					if(inst.loaded.levelFormat == MapFormat::hexen)
+						firstTag = clamp(0, firstTag, 255);
+					op.changeLinedef(*it, &LineDef::arg1, firstTag);
+					singleTagApplied = firstTag;
+				}
 				changed = true;
 			}
 			else if (inst.edit.mode == ObjType::sectors)
 			{
-				op.changeSector(*it, Sector::F_TAG, new_tag);
+				int firstTag = tags.empty() ? 0 : *tags.begin();
+				if(inst.loaded.levelFormat == MapFormat::udmf && inst.conf.features.udmf_more_ids)
+				{
+					if(add)
+					{
+						std::set<int> newset = doc.sectors[*it]->tags;
+						newset.insert(tags.begin(), tags.end());
+						if(newset.size() == 1 && *newset.begin() == 0)
+							newset.clear();
+						op.changeSector(*it, &Sector::tags, std::move(newset));
+					}
+					else
+					{
+						if(tags.size() == 1 && *tags.begin() == 0)
+							op.changeSector(*it, &Sector::tags, std::set<int>{});
+						else
+							op.changeSector(*it, &Sector::tags, tags);
+					}
+				}
+				else
+				{
+					if(firstTag)
+						op.changeSector(*it, &Sector::tags, std::set<int>{ firstTag });
+					else
+						op.changeSector(*it, &Sector::tags, std::set<int>{});
+					singleTagApplied = firstTag;
+				}
 				changed = true;
 			}
 		}
@@ -3023,9 +3126,17 @@ void ChecksModule::tagsApplyNewValue(int new_tag)
 	if(changed)
 	{
 		if(inst.loaded.levelFormat == MapFormat::udmf && inst.edit.mode == ObjType::linedefs)
-			inst.lineIDInMemory = new_tag;
+		{
+			inst.lineIDsInMemory = singleTagApplied.has_value() ? *singleTagApplied == -1 ?
+			std::set<int>{} : std::set<int>{ *singleTagApplied } : tags == std::set<int>{ -1 } &&
+			!add ? std::set<int>{} : tags;
+		}
 		else
-			inst.tagInMemory = new_tag;
+		{
+			inst.tagsInMemory = singleTagApplied.has_value() ? *singleTagApplied == 0 ?
+			std::set<int>{} : std::set<int>{ *singleTagApplied } : tags == std::set<int>{ 0 } &&
+			!add ? std::set<int>{} : tags;
+		}
 	}
 }
 
@@ -3063,24 +3174,30 @@ void Instance::CMD_ApplyTag()
 		return;
 	}
 
-	int new_tag;
+	std::set<int> new_tags;
 	if(do_last)
-		new_tag = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ? lineIDInMemory : tagInMemory;
+	{
+		new_tags = edit.mode == ObjType::linedefs && loaded.levelFormat == MapFormat::udmf ?
+				lineIDsInMemory : tagsInMemory;
+		if (new_tags.empty() || (new_tags.size() == 1 && *new_tags.begin() <= 0))
+		{
+			Beep("No last tag");
+			return;
+		}
+	}
 	else
-		new_tag = findFreeTag(*this, edit.mode);
+	{
+		int new_tag = findFreeTag(*this, edit.mode);
 
-	if (new_tag <= 0)
-	{
-		Beep("No last tag");
+		if (new_tag > 32767 && loaded.levelFormat != MapFormat::udmf)
+		{
+			Beep("Out of tag numbers");
+			return;
+		}
+		new_tags.insert(new_tag);
 	}
-	else if (new_tag > 32767 && loaded.levelFormat != MapFormat::udmf)
-	{
-		Beep("Out of tag numbers");
-	}
-	else
-	{
-		level.checks.tagsApplyNewValue(new_tag);
-	}
+
+	level.checks.tagsApplyNewValue(new_tags, true);
 
 	if (unselect == SelectHighlight::unselect)
 		Selection_Clear(true /* nosave */);
@@ -3090,7 +3207,7 @@ void Instance::CMD_ApplyTag()
 static bool LD_id_exists(int lineid, const Document &doc)
 {
 	for (const auto &linedef : doc.linedefs)
-		if (linedef->lineid == lineid)
+		if (linedef->lineids.contains(lineid))
 			return true;
 
 	return false;
@@ -3100,7 +3217,7 @@ static bool LD_id_exists(int lineid, const Document &doc)
 static bool SEC_tag_exists(int tag, const Document &doc)
 {
 	for (const auto &sector : doc.sectors)
-		if (sector->tag == tag)
+		if (sector->tags.contains(tag))
 			return true;
 
 	return false;
@@ -3113,37 +3230,38 @@ static void Tags_FindUnmatchedSectors(selection_c& secs, const Instance &inst)
 
 	for (int s = 0 ; s < inst.level.numSectors(); s++)
 	{
-		int tag = inst.level.sectors[s]->tag;
-
-		if (tag <= 0)
-			continue;
-
-		// DOOM and Heretic use tag #666 to open doors (etc) on the
-		// death of boss monsters.
-		if (inst.conf.features.tag_666 != Tag666Rules::disabled && (tag == 666 || tag == 667))
-			continue;
-
-		bool found = false;
-		for (int lineIndex = 0; lineIndex < inst.level.numLinedefs(); ++lineIndex)
+		for(int tag : inst.level.sectors[s]->tags)
 		{
-			SpecialTagInfo info{};
-			const auto &linedef = inst.level.linedefs[lineIndex];
-			if(!getSpecialTagInfo(ObjType::linedefs, lineIndex, linedef->type, linedef.get(), inst.conf, info))
-			{
+			if (tag <= 0)
 				continue;
-			}
-			for(int i = 0; i < info.numtags; ++i)
-				if(info.tags[i] == tag)
-				{
-					found = true;
-					break;
-				}
-			if(found)
-				break;
 
+			// DOOM and Heretic use tag #666 to open doors (etc) on the
+			// death of boss monsters.
+			if (inst.conf.features.tag_666 != Tag666Rules::disabled && (tag == 666 || tag == 667))
+				continue;
+
+			bool found = false;
+			for (int lineIndex = 0; lineIndex < inst.level.numLinedefs(); ++lineIndex)
+			{
+				SpecialTagInfo info{};
+				const auto &linedef = inst.level.linedefs[lineIndex];
+				if(!getSpecialTagInfo(ObjType::linedefs, lineIndex, linedef->type, linedef.get(), inst.conf, info))
+				{
+					continue;
+				}
+				for(int i = 0; i < info.numtags; ++i)
+					if(info.tags[i] == tag)
+					{
+						found = true;
+						break;
+					}
+				if(found)
+					break;
+
+			}
+			if (! found)
+				secs.set(s);
 		}
-		if (! found)
-			secs.set(s);
 	}
 }
 
@@ -3374,10 +3492,11 @@ static void Tags_FindBeastMarks(selection_c& secs, const Instance &inst)
 
 	for (int s = 0 ; s < inst.level.numSectors(); s++)
 	{
-		int tag = inst.level.sectors[s]->tag;
-
-		if (! SEC_check_beast_mark(tag, inst))
-			secs.set(s);
+		for(int tag : inst.level.sectors[s]->tags)
+		{
+			if (! SEC_check_beast_mark(tag, inst))
+				secs.set(s);
+		}
 	}
 }
 
@@ -3409,7 +3528,7 @@ public:
 		UI_Check_Tags *dialog = (UI_Check_Tags *)data;
 
 		// fresh_tag is set externally
-		dialog->inst.level.checks.tagsApplyNewValue(dialog->fresh_tag);
+		dialog->inst.level.checks.tagsApplyNewValue({ dialog->fresh_tag }, true);
 
 		dialog->want_close = true;
 	}
@@ -4118,10 +4237,10 @@ static void Textures_FixUnknownFlat(Instance &inst)
 		const auto S = inst.level.sectors[s];
 
 		if (! inst.wad.images.W_FlatIsKnown(inst.conf, S->FloorTex()))
-			op.changeSector(s, Sector::F_FLOOR_TEX, new_floor);
+			op.changeSector(s, &Sector::floor_tex, new_floor);
 
 		if (!inst.wad.images.W_FlatIsKnown(inst.conf, S->CeilTex()))
-			op.changeSector(s, Sector::F_CEIL_TEX, new_ceil);
+			op.changeSector(s, &Sector::ceil_tex, new_ceil);
 	}
 }
 
@@ -4701,7 +4820,7 @@ void Debug_CheckUnusedStuff(Document &doc)
 int findFreeTag(const Instance &inst, ObjType type)
 {
 	std::unordered_set<int> tags;
-	int freetag = 0;
+	int freetag = 1;
 
 	const auto &doc = inst.level;
 
@@ -4719,29 +4838,43 @@ int findFreeTag(const Instance &inst, ObjType type)
 			addtag(doc.linedefs[i]->arg1);
 			continue;
 		}
-
-		switch(type)
+		SpecialTagInfo tagInfo{};
+		if(type == ObjType::linedefs && inst.loaded.levelFormat == MapFormat::udmf)
 		{
-			case ObjType::linedefs:
-				addtag(doc.linedefs[i]->lineid);
-				break;
-			case ObjType::sectors:
+			if(doc.linedefs[i]->lineids.empty())
+				addtag(-1);
+			for(int tag : doc.linedefs[i]->lineids)
+				addtag(tag);
+			if(!getSpecialTagInfo(ObjType::linedefs, i, doc.linedefs[i]->type,
+								  doc.linedefs[i].get(), inst.conf, tagInfo))
 			{
-				SpecialTagInfo tagInfo{};
-				if(!getSpecialTagInfo(ObjType::linedefs, i, doc.linedefs[i]->type, doc.linedefs[i].get(), inst.conf, tagInfo))
-				{
-					continue;
-				}
-				for(int i = 0; i < tagInfo.numtags; ++i)
-					addtag(tagInfo.tags[i]);
-				break;
+				continue;
 			}
-			default:
-				break;
+			for(int j = 0; j < tagInfo.numlineids; ++j)
+				addtag(tagInfo.lineids[j]);
+			continue;
+		}
+		// Sector mode, or linedef mode AND Hexen format: use the arg sector tags
+
+		if(!getSpecialTagInfo(ObjType::linedefs, i, doc.linedefs[i]->type, doc.linedefs[i].get(),
+							  inst.conf, tagInfo))
+		{
+			continue;
+		}
+		for(int j = 0; j < tagInfo.numtags; ++j)
+			addtag(tagInfo.tags[j]);
+	}
+	// Tags are only for sectors when working outside UDMF
+	if(type == ObjType::sectors || inst.loaded.levelFormat != MapFormat::udmf)
+	{
+		for(int i = 0; i < doc.numSectors(); ++i)
+		{
+			if(doc.sectors[i]->tags.empty())
+				addtag(0);
+			for(int tag : doc.sectors[i]->tags)
+				addtag(tag);
 		}
 	}
-	for(int i = 0; i < doc.numSectors(); ++i)
-		addtag(doc.sectors[i]->tag);
 
 	while(tags.count(freetag) || (type == ObjType::sectors &&
 								  inst.conf.features.tag_666 != Tag666Rules::disabled &&

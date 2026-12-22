@@ -20,6 +20,7 @@
 #define SECTOR_H_
 
 #include "m_strings.h"
+#include <set>
 
 struct ConfigData;
 
@@ -29,24 +30,9 @@ struct Sector
 	int ceilh = 0;
 	StringID floor_tex;
 	StringID ceil_tex;
-	int light = 0;
+	int light = 160;
 	int type = 0;
-	int tag = 0;
-
-	enum IntAddress
-	{
-		F_FLOORH,
-		F_CEILH,
-		F_LIGHT = 4,
-		F_TYPE,
-		F_TAG,
-	};
-
-	enum StringIDAddress
-	{
-		F_FLOOR_TEX = 2,
-		F_CEIL_TEX = 3,
-	};
+	std::set<int> tags;
 
 	SString FloorTex() const noexcept;
 	SString CeilTex() const noexcept;

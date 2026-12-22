@@ -79,10 +79,12 @@ add_executable(
     m_files_test.cpp
     m_game_test.cpp
     m_keys_test.cpp
+    m_loadsave_test.cpp
     m_parse_test.cpp
     m_select_test.cpp
     m_streams_test.cpp
     m_testmap_test.cpp
+    m_udmf_test.cpp
     main_test.cpp
     r_grid_test.cpp
 	SafeOutFileTest.cpp
@@ -92,6 +94,7 @@ add_executable(
     StringTableTest.cpp
     sys_debug_test.cpp
     ThingTest.cpp
+    ui_panelinput_test.cpp
     VertexTest.cpp
     w_dehacked_test.cpp
     w_loadpic_test.cpp

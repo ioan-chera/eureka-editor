@@ -20,7 +20,7 @@ special   9 r "Line_Horizon"
 special  10 d "Door_Close"            :tag  :speed  light_tag:tag
 special  11 d "Door_Open"             :tag  :speed  light_tag:tag
 special  12 d "Door_Raise"            :tag  :speed  :delay  light_tag:tag
-special  13 d "Door_LockedRaise"      :tag  :speed  :delay  lock  light_tag:tag
+special  13 d "Door_LockedRaise"      :tag  :speed  :delay :lock  light_tag:tag
 special  17 t "Thing_Raise"            :tid
 special  19 t "Thing_Stop"             :tid
 special  29 e "Pillar_Build"               :tag  :speed  dist
@@ -46,9 +46,9 @@ special  75 x "Teleport_EndGame"
 special  80 k "ACS_Execute"             script  map  param1  param2  param3
 special  81 k "ACS_Suspend"             script  map
 special  82 k "ACS_Terminate"           script  map
-special  83 k "ACS_LockedExecute"       script  map  param1  param2  lock
+special  83 k "ACS_LockedExecute"       script  map  param1  param2 :lock
 special  84 k "ACS_ExecuteWithResult"   script  param1  param2  param3  param4
-special  85 k "ACS_LockedExecuteDoor"   script  map  param1  param2  lock
+special  85 k "ACS_LockedExecuteDoor"   script  map  param1  param2 :lock
 special  86 p "Polyobj_MoveToSpot"      :po  :speed  :tid
 special  87 p "Polyobj_Stop"            :po
 special  88 p "Polyobj_MoveTo"         :po  speed x y

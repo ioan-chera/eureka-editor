@@ -1,6 +1,7 @@
 //------------------------------------------------------------------------
 //
-//  AJ-BSP  Copyright (C) 2000-2019  Andrew Apted, et al
+//  AJ-BSP  Copyright (C) 2026       Ioan Chera
+//          Copyright (C) 2000-2019  Andrew Apted, et al
 //          Copyright (C) 1994-1998  Colin Reed
 //          Copyright (C) 1997-1998  Lee Killough
 //
@@ -27,6 +28,7 @@
 #include "Thing.h"
 
 #include <functional>
+#include <memory>
 #include <vector>
 
 struct ConfigData;
@@ -211,8 +213,8 @@ struct seg_t
 	// link for list
 	struct seg_t *next;
 
-	vertex_t *start;   // from this vertex...
-	vertex_t *end;     // ... to this vertex
+	const vertex_t *start;   // from this vertex...
+	const vertex_t *end;     // ... to this vertex
 
 	// linedef that this seg goes along, or -1 if miniseg
 	int linedef;
@@ -238,7 +240,7 @@ struct seg_t
 
 	// the quad-tree node that contains this seg, or NULL if the seg
 	// is now in a subsector.
-	quadtree_c *quad;
+	const quadtree_c *quad;
 
 	// precomputed data for faster calculations
 	double psx, psy;
@@ -359,24 +361,23 @@ public:
 	// coordinates on map for this block, from lower-left corner to
 	// upper-right corner.  Fully inclusive, i.e (x,y) is inside this
 	// block when x1 < x < x2 and y1 < y < y2.
-	int x1, y1;
-	int x2, y2;
+	const int x1, y1;
+	const int x2, y2;
 
 	// sub-trees.  NULL for leaf nodes.
 	// [0] has the lower coordinates, and [1] has the higher coordinates.
 	// Division of a square always occurs horizontally (e.g. 512x512 -> 256x512).
-	quadtree_c *subs[2];
+	std::unique_ptr<quadtree_c> subs[2];
 
 	// count of real/mini segs contained in this node AND ALL CHILDREN.
-	int real_num;
-	int mini_num;
+	int real_num = 0;
+	int mini_num = 0;
 
 	// list of segs contained in this node itself.
-	seg_t *list;
+	seg_t *list = nullptr;
 
 public:
 	quadtree_c(int _x1, int _y1, int _x2, int _y2);
-	~quadtree_c();
 
 	void AddSeg(seg_t *seg);
 	void AddList(seg_t *list);
@@ -403,10 +404,10 @@ struct intersection_t;
 struct eval_info_t;
 class LevelData
 {
-	
+
 public:
 	typedef std::function<void(const SString &)> ReportFunc;
-	
+
 	LevelData(MapFormat format, Wad_file &wad, const Document &doc, const ConfigData &config, const ReportFunc &reportLog) : format(format), wad(wad), doc(doc), config(config), reportLog(reportLog)
 	{
 	}
@@ -428,13 +429,13 @@ public:
 	// wall-tip info (thus this routine should only be used _after_ node
 	// building).
 	//
-	vertex_t *NewVertexDegenerate(vertex_t *start, vertex_t *end);
-	
+	vertex_t *NewVertexDegenerate(const vertex_t *start, const vertex_t *end);
+
 	// MAIN STUFF
 	build_result_e BuildLevel(nodebuildinfo_t *info, int lev_idx);
-	
+
 	void Warning(EUR_FORMAT_STRING(const char *fmt), ...) EUR_PRINTF(2, 3);
-	
+
 private:
 	struct Block
 	{
@@ -442,7 +443,7 @@ private:
 		void CompressMap();
 		void InitMap(const Document &doc);
 		void FreeMap();
-		
+
 		int block_x = 0;
 		int block_y = 0;
 		int block_w = 0;
@@ -453,52 +454,52 @@ private:
 		uint16_t *block_dups = nullptr;
 		int compression = 0;
 		int overflowed = 0;
-		
+
 	private:
 		void Add(int blk_num, int line_index);
 		void AddLine(int line_index, const Document &doc);
 		int Compare(const void *p1, const void *p2) const;
 	};
-	
+
 	struct Reject
 	{
 		void Init(const Document &doc);
 		void Free();
 		void GroupSectors(const Document &doc);
 		void ProcessSectors(const Document &doc);
-		
+
 		uint8_t *rej_matrix = nullptr;
-		int   rej_total_size = 0;	// in bytes
+		size_t   rej_total_size = 0;	// in bytes
 		std::vector<int> rej_sector_groups;
 	};
-	
+
 	/* ----- create blockmap ------------------------------------ */
-	
+
 	void WriteBlockmap() const;
-	
+
 	void PutBlockmap();
-	
+
 	// REJECT : Generate the reject table
 	void Reject_WriteLump() const;
 	void PutReject();
-	
+
 	// allocation routines
 	vertex_t *NewVertex();
 	seg_t     *NewSeg();
 	subsec_t  *NewSubsec();
 	node_t    *NewNode();
 	walltip_t *NewWallTip();
-	
+
 	/* ----- free routines ---------------------------- */
 	void FreeVertices();
 	void FreeSegs();
 	void FreeSubsecs();
 	void FreeNodes();
 	void FreeWallTips();
-	
+
 	/* ----- reading routines ------------------------------ */
 	void GetVertices();
-	
+
 	/* ----- writing routines ------------------------------ */
 	void MarkOverflow(int flags);
 	void PutVertices(const char *name, int do_gl);
@@ -520,7 +521,7 @@ private:
 	void PutOneNode_V5(node_t *node, Lump_c *lump);
 	void CheckLimits(bool& force_v5, bool& force_xnod);
 	void SortSegs();
-	
+
 	/* ----- ZDoom format writing --------------------------- */
 	void putZItems(std::vector<byte>& lumpData, node_t* root_node, bool do_xgl3);
 	void PutZVertices(ZLibContext &zcontext) const noexcept(false);
@@ -531,7 +532,7 @@ private:
 	void PutZNodes(ZLibContext &zcontext, node_t *root, bool do_xgl3) noexcept(false);
 	void SaveZDFormat(node_t *root_node);
 	void SaveXGL3Format(node_t *root_node);
-	
+
 	/* ----- whole-level routines --------------------------- */
 	void LoadLevel();
 	void FreeLevel();
@@ -544,12 +545,12 @@ private:
 	void AddMissingLump(const char *name, const char *after);
 	build_result_e SaveLevel(node_t *root_node);
 	build_result_e SaveUDMF(node_t *root_node);
-	
+
 	/* ---------------------------------------------------------------- */
 	Lump_c * FindLevelLump(const char *name) const noexcept;
 	Lump_c & CreateLevelLump(const char *name) const;
 	Lump_c & CreateGLMarker() const;
-	
+
 	// NODES
 	seg_t * SplitSeg(seg_t *old_seg, double x, double y);
 	void DivideOneSeg(seg_t *seg, seg_t *part,
@@ -569,7 +570,7 @@ private:
 	//
 	build_result_e BuildNodes(seg_t *list, bbox_t *bounds /* output */,
 		node_t ** N, subsec_t ** S, int depth);
-	seg_t *CreateOneSeg(int line, vertex_t *start, vertex_t *end,
+	seg_t *CreateOneSeg(int line, const vertex_t *start, const vertex_t *end,
 						int sidedef, int what_side /* 0 or 1 */);
 	// scan all the linedef of the level and convert each sidedef into a
 	// seg (or seg pair).  Returns the list of segs.
@@ -595,26 +596,26 @@ private:
 	// rounded coordinates degenerate to the same point).
 	//
 	void RoundOffBspTree();
-	
+
 	void MarkPolyobjPoint(double x, double y);
 
 	// detection routines
 	void DetectOverlappingVertices() const;
 	void DetectPolyobjSectors();
-	
-	int EvalPartitionWorker(quadtree_c *tree, seg_t *part,
+
+	bool EvalPartitionWorker(const quadtree_c *tree, const seg_t *part,
 								   int best_cost, eval_info_t *info);
-	int EvalPartition(quadtree_c *tree, seg_t *part, int best_cost);
-	seg_t *FindFastSeg(quadtree_c *tree);
-	bool PickNodeWorker(quadtree_c *part_list,
-						quadtree_c *tree, seg_t ** best, int *best_cost);
+	int EvalPartition(const quadtree_c *tree, seg_t *part, int best_cost);
+	seg_t *FindFastSeg(const quadtree_c *tree);
+	bool PickNodeWorker(const quadtree_c *part_list, const quadtree_c *tree, seg_t ** best,
+						int *best_cost);
 	// scan all the segs in the list, and choose the best seg to use as a
 	// partition line, returning it.  If no seg can be used, returns NULL.
 	// The 'depth' parameter is the current depth in the tree, used for
 	// computing the current progress.
 	//
-	seg_t *PickNode(quadtree_c *tree, int depth);
-	
+	seg_t *PickNode(const quadtree_c *tree, int depth);
+
 	/* ----- vertex routines ------------------------------- */
 	void VertexAddWallTip(vertex_t *vert, double dx, double dy,
 						  int open_left, int open_right);
@@ -624,30 +625,30 @@ private:
 	// happens along the given seg at the given location.
 	//
 	vertex_t *NewVertexFromSplitSeg(seg_t *seg, double x, double y);
-	
+
 	void Failure(EUR_FORMAT_STRING(const char *fmt), ...) EUR_PRINTF(2, 3);
-	
+
 	void PrintMsg(EUR_FORMAT_STRING(const char *format), ...) const EUR_PRINTF(2, 3);
-	
+
 	Block block = {};
 	Reject rej = {};
-	
+
 	SString current_name;
 	int current_idx = 0;
 	int current_start = 0;
 	int overflows = 0;
-	
+
 	int num_old_vert = 0;
 	int num_new_vert = 0;
 	int num_real_lines = 0;
 	int node_cur_index = 0;
-	
+
 	std::vector<vertex_t *>  vertices;
 	std::vector<subsec_t *>  subsecs;
 	std::vector<seg_t *>     segs;
 	std::vector<node_t *>    nodes;
 	std::vector<walltip_t *> walltips;
-	
+
 	// internal storage of node building parameters
 	nodebuildinfo_t * cur_info = NULL;
 
@@ -655,7 +656,7 @@ private:
 	Wad_file& wad;
 	const Document& doc;
 	const ConfigData &config;
-	
+
 	const ReportFunc reportLog;
 };
 
@@ -691,7 +692,7 @@ void DetectOverlappingLines(const Document &doc);
 // vertex is open or closed.  If there exists a walltip at same
 // angle, it is closed, likewise if line is in void space.
 //
-bool VertexCheckOpen(vertex_t *vert, double dx, double dy);
+bool VertexCheckOpen(const vertex_t *vert, double dx, double dy);
 
 
 //------------------------------------------------------------------------
@@ -720,7 +721,7 @@ struct intersection_t
 	intersection_t *prev;
 
 	// vertex in question
-	vertex_t *vertex;
+	const vertex_t *vertex;
 
 	// how far along the partition line the vertex is.  Zero is at the
 	// partition seg's start point, positive values move in the same
@@ -742,7 +743,7 @@ struct intersection_t
 
 
 // compute the boundary of the list of segs
-void FindLimits2(seg_t *list, bbox_t *bbox);
+void FindLimits2(const seg_t *list, bbox_t *bbox);
 
 // take the given seg 'cur', compare it with the partition line, and
 // determine it's fate: moving it into either the left or right lists

@@ -59,7 +59,8 @@ void SelectNeighbor::addSector(int floorh, int ceilh)
     sector->floor_tex = BA_InternaliseString("FLOOR");
     sector->ceil_tex = BA_InternaliseString("CEIL");
     sector->light = 160;
-    sector->type = sector->tag = 0;
+	sector->type = 0;
+	sector->tags.clear();
     doc.sectors.emplace_back(sector);
 }
 

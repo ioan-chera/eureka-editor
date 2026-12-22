@@ -33,6 +33,7 @@
 #include "ui_window.h"
 
 #ifdef __APPLE__
+#include "OSXCalls.h"
 #include <CoreFoundation/CoreFoundation.h>
 #endif
 
@@ -442,6 +443,21 @@ static void GrabWadNamesArgs(const Instance& inst, std::vector<SString> &args)
 	}
 }
 
+static void logArgs(const SString& args)
+{
+	gLog.printf("Testing map using the following command:\n");
+	gLog.printf("--> %s\n", args.c_str());
+}
+
+static void showTestMapError(Instance *inst, const SString &message)
+{
+	if(inst)
+		inst->Status_Set("Failed testing map");
+	DLG_ShowError(false, "Could not start map for testing: %s", message.c_str());
+}
+
+#ifdef _WIN32
+
 static SString buildArgString(const std::vector<SString>& args, bool backslash)
 {
 	SString result;
@@ -454,13 +470,26 @@ static SString buildArgString(const std::vector<SString>& args, bool backslash)
 	return result;
 }
 
-static void logArgs(const SString& args)
+static void setStatusForFireAndForgetLaunching(const Instance &inst)
 {
-	gLog.printf("Testing map using the following command:\n");
-	gLog.printf("--> %s\n", args.c_str());
+	inst.Status_Set("Started the game");
 }
 
-#ifdef _WIN32
+static SString makeSanitized(const SString &commandLine)
+{
+	TokenWordParse parse(commandLine, false);
+	SString arg;
+	SString result;
+	while(parse.getNext(arg))
+	{
+		if(!result.empty())
+			result.push_back(' ');
+
+		result += arg.spaceEscape();
+	}
+	return result;
+}
+
 // On Windows the process is started as if user ran it individually
 static void testMapOnWindows(const Instance &inst, const fs::path& portPath)
 {
@@ -468,7 +497,7 @@ static void testMapOnWindows(const Instance &inst, const fs::path& portPath)
 	GrabWadNamesArgs(inst, args);
 	CalcWarpString(inst.loaded.levelName, args);
 
-	SString argString = inst.loaded.testingCommandLine + " " + buildArgString(args, false);
+	SString argString = makeSanitized(inst.loaded.testingCommandLine) + " " + buildArgString(args, false);
 	logArgs(argString);
 	std::wstring argsWide = UTF8ToWide(argString.c_str());
 
@@ -480,26 +509,43 @@ static void testMapOnWindows(const Instance &inst, const fs::path& portPath)
 		ThrowException("Failed starting %s: error %s\n\n%s", portPath.u8string().c_str(),
 			GetShellExecuteErrorMessage(result).c_str(), GetWindowsErrorMessage(error).c_str());
 	}
-	inst.Status_Set("Started the game");
+	setStatusForFireAndForgetLaunching(inst);
 }
 #else
 
+#ifdef __APPLE__
 static void testMapOnMacBundle(const Instance &inst, const fs::path& portPath)
 {
 	std::vector<SString> args;
 	GrabWadNamesArgs(inst, args);
 	CalcWarpString(inst.loaded.levelName, args);
 
-	SString argString = SString("/usr/bin/open -a ") + SString(portPath.u8string()).spaceEscape(true) + " --args " + inst.loaded.testingCommandLine + " " + buildArgString(args, true);
-	logArgs(argString);
-
-	int ret = system(argString.c_str());
-	if(ret == -1)
+	int instanceID = inst.getID();
+	OSX_RunMacBundle(portPath, inst.loaded.testingCommandLine, args,
+					 [instanceID](const SString &description, const SString &failureReason)
 	{
-		ThrowException("Failed system to start %s: %s", reinterpret_cast<const char *>(portPath.u8string().c_str()),
-					   GetErrorMessage(errno).c_str());
-	}
+		struct Context
+		{
+			const int instanceID;
+			const SString description, failureReason;
+		};
+
+		auto context = new Context { instanceID, description, failureReason };
+		Fl::awake([](void *data)
+		{
+			auto context = static_cast<const Context *>(data);
+			Instance *inst = getInstanceByID(context->instanceID);
+			if(context->description.good())
+			{
+				showTestMapError(inst, context->description + "\n\n" + context->failureReason);
+			}
+			else if(inst)
+				inst->Status_Set("Started the game");
+			delete context;
+		}, context);
+	});
 }
+#endif
 
 static void testMapOnPOSIX(const Instance &inst, const fs::path& portPath)
 {
@@ -633,9 +679,11 @@ void Instance::CMD_TestMap()
 #ifdef _WIN32
 		testMapOnWindows(*this, *info);
 #else
+#ifdef __APPLE__
 		if(isMacOSAppBundle(*info))
 			testMapOnMacBundle(*this, *info);
 		else
+#endif
 			testMapOnPOSIX(*this, *info);
 #endif
 		if(main_win)
@@ -646,8 +694,7 @@ void Instance::CMD_TestMap()
 	}
 	catch(const std::runtime_error &e)
 	{
-		Status_Set("Failed testing map");
-		DLG_ShowError(false, "Could not start map for testing: %s", e.what());
+		showTestMapError(this, e.what());
 	}
 
 }

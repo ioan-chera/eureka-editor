@@ -4,6 +4,7 @@
 //
 //  Eureka DOOM Editor
 //
+//  Copyright (C) 2026      Ioan Chera
 //  Copyright (C) 2001-2019 Andrew Apted
 //  Copyright (C) 1997-2003 André Majorel et al
 //
@@ -140,7 +141,7 @@ void ObjectsModule::insertThing() const
 		EditOperation op(doc.basis);
 
 		new_t = op.addNew(ObjType::things);
-		auto T = doc.things[new_t];
+		auto &T = doc.things[new_t];
 
 		if(model >= 0)
 			*T = *doc.things[model];
@@ -150,7 +151,13 @@ void ObjectsModule::insertThing() const
 
 			for(const thingflag_t &flag : inst.conf.thing_flags)
 				if(flag.defaultSet == thingflag_t::DefaultMode::on)
-					T->options |= flag.value;
+				{
+					if(flag.isUDMF)
+						T->udmfflags |= flag.value;
+					else
+						T->options |= flag.value;
+				}
+			E_AddUDMFSkillsNewThing(*T);
 		}
 
 		T->SetRawX(inst.loaded.levelFormat, inst.grid.SnapX(inst.edit.map.x));
@@ -851,8 +858,8 @@ void ObjectsModule::doMoveObjects(EditOperation &op, const selection_c &list,
 			{
 				const auto &S = doc.sectors[*it];
 
-				op.changeSector(*it, Sector::F_FLOORH, S->floorh + (int)delta.z);
-				op.changeSector(*it, Sector::F_CEILH,  S->ceilh  + (int)delta.z);
+				op.changeSector(*it, &Sector::floorh, S->floorh + (int)delta.z);
+				op.changeSector(*it, &Sector::ceilh,  S->ceilh  + (int)delta.z);
 			}
 
 			/* FALL-THROUGH !! */
@@ -1037,6 +1044,7 @@ void ObjectsModule::transferThingProperties(EditOperation &op, int src_thing, in
 
 	op.changeThing(dest_thing, &Thing::type,    T->type);
 	op.changeThing(dest_thing, &Thing::options, T->options);
+	op.changeThing(dest_thing, &Thing::udmfflags, T->udmfflags);
 //	BA_ChangeTH(dest_thing, &Thing::angle,   T->angle);
 
 	op.changeThing(dest_thing, &Thing::tid,     T->tid);
@@ -1054,14 +1062,14 @@ void ObjectsModule::transferSectorProperties(EditOperation &op, int src_sec, int
 {
 	const auto sector = doc.sectors[src_sec];
 
-	op.changeSector(dest_sec, Sector::F_FLOORH,    sector->floorh);
-	op.changeSector(dest_sec, Sector::F_FLOOR_TEX, sector->floor_tex);
-	op.changeSector(dest_sec, Sector::F_CEILH,     sector->ceilh);
-	op.changeSector(dest_sec, Sector::F_CEIL_TEX,  sector->ceil_tex);
+	op.changeSector(dest_sec, &Sector::floorh,    sector->floorh);
+	op.changeSector(dest_sec, &Sector::floor_tex, sector->floor_tex);
+	op.changeSector(dest_sec, &Sector::ceilh,     sector->ceilh);
+	op.changeSector(dest_sec, &Sector::ceil_tex,  sector->ceil_tex);
 
-	op.changeSector(dest_sec, Sector::F_LIGHT,  sector->light);
-	op.changeSector(dest_sec, Sector::F_TYPE,   sector->type);
-	op.changeSector(dest_sec, Sector::F_TAG,    sector->tag);
+	op.changeSector(dest_sec, &Sector::light,  sector->light);
+	op.changeSector(dest_sec, &Sector::type,   sector->type);
+	op.changeSector(dest_sec, &Sector::tags,    sector->tags);
 }
 
 
@@ -1204,7 +1212,9 @@ void ObjectsModule::transferLinedefProperties(EditOperation &op, int src_line, i
 	op.changeLinedef(dest_line, &LineDef::arg4, L1->arg4);
 	op.changeLinedef(dest_line, &LineDef::arg5, L1->arg5);
 
-	op.changeLinedef(dest_line, &LineDef::lineid, L1->lineid);
+	op.changeLinedef(dest_line, &LineDef::lineids, L1->lineids);
+	op.changeLinedef(dest_line, &LineDef::locknumber, L1->locknumber);
+	op.changeLinedef(dest_line, &LineDef::automapstyle, L1->automapstyle);
 }
 
 
@@ -2034,8 +2044,8 @@ void ObjectsModule::doScaleSectorHeights(EditOperation &op, const selection_c &l
 		int new_f = mid_z + iround((S->floorh - mid_z) * scale_z);
 		int new_c = mid_z + iround((S-> ceilh - mid_z) * scale_z);
 
-		op.changeSector(*it, Sector::F_FLOORH, new_f);
-		op.changeSector(*it, Sector::F_CEILH,  new_c);
+		op.changeSector(*it, &Sector::floorh, new_f);
+		op.changeSector(*it, &Sector::ceilh,  new_c);
 	}
 }
 

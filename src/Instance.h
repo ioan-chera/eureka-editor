@@ -2,7 +2,7 @@
 //
 //  Eureka DOOM Editor
 //
-//  Copyright (C) 2020 Ioan Chera
+//  Copyright (C) 2020-2026 Ioan Chera
 //
 //  This program is free software; you can redistribute it and/or
 //  modify it under the terms of the GNU General Public License
@@ -35,6 +35,7 @@
 #include "w_wad.h"
 #include "WadData.h"
 
+#include <set>
 #include <unordered_map>
 
 class Fl_RGB_Image;
@@ -62,6 +63,10 @@ enum SelectNeighborCriterion
 class Instance : public grid::Listener
 {
 public:
+	Instance();
+	~Instance();
+	int getID() const { return mID; }
+
 	// E_COMMANDS
 	void ACT_Click_release();
 	void ACT_Drag_release();
@@ -464,6 +469,8 @@ private:
 	void StoreSelectedTexture(StringID new_tex);
 	void StoreSelectedThing(int new_type);
 
+	int mID;
+
 public:	// will be private when we encapsulate everything
 	Document level{*this};	// level data proper
 
@@ -510,8 +517,8 @@ public:	// will be private when we encapsulate everything
 	std::optional<UI_NodeDialog> nodeialog;
 	nodebuildinfo_t *nb_info = nullptr;
 	
-	int tagInMemory = 0;
-	int lineIDInMemory = 0;
+	std::set<int> tagsInMemory;
+	std::set<int> lineIDsInMemory;
 
 	WadData wad;
 
@@ -553,5 +560,7 @@ public:	// will be private when we encapsulate everything
 };
 
 extern Instance *gInstance;	// for now we run with one instance, will have more for the MDI.
+
+Instance *getInstanceByID(int instanceID);
 
 #endif

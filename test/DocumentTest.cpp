@@ -127,3 +127,48 @@ TEST_F(DocumentFixture, CRC)
 	doc.getLevelChecksum(crc3);
 	ASSERT_EQ(crc.getPath(), crc3.getPath());
 }
+
+TEST_F(DocumentFixture, ThingCRCIncludesUDMFFlags)
+{
+	doc.things.push_back(std::make_shared<Thing>());
+	doc.things.push_back(std::make_shared<Thing>());
+	doc.things.push_back(std::make_shared<Thing>());
+	crc32_c crc;
+	doc.getLevelChecksum(crc);
+
+	crc32_c crc2;
+	doc.things.back()->udmfflags |= 2;
+	doc.getLevelChecksum(crc2);
+
+	ASSERT_NE(crc.getPath(), crc2.getPath());
+}
+
+TEST_F(DocumentFixture, LineDefCRCIncludesLineIDs)
+{
+	doc.vertices.push_back(std::make_shared<Vertex>());
+	doc.vertices.push_back(std::make_shared<Vertex>());
+	doc.vertices.push_back(std::make_shared<Vertex>());
+	doc.linedefs.push_back(std::make_shared<LineDef>());
+	doc.linedefs.push_back(std::make_shared<LineDef>());
+
+	doc.linedefs[0]->start = 0;
+	doc.linedefs[0]->end = 1;
+	doc.linedefs[1]->start = 0;
+	doc.linedefs[1]->end = 2;
+
+	crc32_c crc;
+	doc.getLevelChecksum(crc);
+
+	crc32_c crc2;
+	doc.linedefs.back()->lineids.insert(2);
+	doc.getLevelChecksum(crc2);
+
+	ASSERT_NE(crc.getPath(), crc2.getPath());
+
+	crc32_c crc3;
+	doc.linedefs.back()->lineids.insert(4);
+	doc.getLevelChecksum(crc3);
+
+	ASSERT_NE(crc2.getPath(), crc3.getPath());
+	ASSERT_NE(crc.getPath(), crc3.getPath());
+}

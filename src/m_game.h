@@ -75,6 +75,7 @@ enum class SpecialArgType
     po,
 
 	boolean,
+	lock,
 	custom,
 };
 
@@ -181,6 +182,7 @@ struct thingflag_t
 	int column;
 	SString label;
 	DefaultMode defaultSet;
+	bool isUDMF;
 	int value;
 };
 
@@ -322,6 +324,10 @@ struct port_features_t
 
 	// for Hexen format, allows the extra 2 player-use-passthru activations
 	int player_use_passthru_activation;
+
+	// vertex zfloor, zceiling
+	int udmf_vertex_slopes;
+	int udmf_more_ids;	// moreids support
 };
 
 //
@@ -454,6 +460,27 @@ struct ArgType
 	std::vector<Entry> flags;
 };
 
+enum
+{
+	udmf_line_anycross = 1,
+	udmf_line_automapstyle = 2,
+	udmf_line_checkswitchrange = 4,
+	udmf_line_firstsideonly = 8,
+	udmf_line_locknumber = 0x10,
+	udmf_line_monsteractivate = 0x20,
+	udmf_line_playeruseback = 0x40,
+	udmf_line_revealed = 0x80,
+	udmf_line_walking = 0x100,
+};
+
+int udmf_line_fromString(const char *string);
+
+struct KeyType
+{
+	int id;
+	SString label;
+};
+
 //
 // Target for M_ParseDefinitionFile
 //
@@ -479,6 +506,8 @@ struct ConfigData
 	std::vector<lineflag_t> line_flags; // New: linedef UI flags
 	std::vector<gensector_t> gen_sectors; // generalized sector types
 	std::map<SString, ArgType> argument_types;
+	unsigned udmf_line_fields;
+	std::vector<KeyType> key_types;
 
 	int num_gen_linetypes = 0;
 	generalized_linetype_t gen_linetypes[MAX_GEN_NUM_TYPES] = {}; // BOOM Generalized Lines
