@@ -53,6 +53,11 @@ class SString
 public:
 	SString() = default;
 
+	SString(const SString &other) = default;
+	SString(SString &&other) = default;
+	SString &operator=(const SString &other) = default;
+	SString &operator=(SString &&other) = default;
+
 	SString(const char *cstring) : data(cstring ? cstring : "")
 	{
 	}
@@ -376,7 +381,7 @@ public:
 	SString spaceEscape(bool backslash = false) const;
 
 private:
-	std::string data;
+	std::string data = {};
 };
 
 //
@@ -492,7 +497,7 @@ public:
 	SString get(StringID offset) const noexcept;
 private:
 	// Must start with an empty string, so get(0) gets "".
-	std::vector<SString> mStrings = { "" };	
+	std::vector<SString> mStrings = { "" };
 };
 
 #ifdef _WIN32

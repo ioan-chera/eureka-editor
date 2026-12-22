@@ -49,7 +49,7 @@ static bool operator == (const thingtype_t &type1, const thingtype_t &type2)
 
 TEST(MGame, ConfigDataGetThingType)
 {
-	ConfigData config = {};
+	ConfigData config;
 	thingtype_t type = {};
 	type.group = 'a';
 	type.flags = THINGDEF_LIT;
@@ -170,7 +170,7 @@ TEST_F(MGameFixture, ParseDefinitionFileThingFlags)
 
 	stream.close();
 
-	ConfigData config = {};
+	ConfigData config;
 
 	M_ParseDefinitionFile(parseVars, purpose, &config, filename);
 
@@ -278,58 +278,56 @@ TEST(MGame, EmptyGeneralizedInfoFields)
 
 TEST(MGame, InsufficientGeneralizedTriggerFields)
 {
-	ConfigData config = {
-		.features = { .gen_types = 1 },
-		.num_gen_linetypes = 1,
-		.gen_linetypes = {
-			{
-				.base = 100,
-				.length = 100,
-				.fields = {
-					{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "DR"} }	// D1 missing
-				}
+	ConfigData config;
+	config.features = { .gen_types = 1 };
+	config.num_gen_linetypes = 1;
+	config.gen_linetypes[0] =
+		{
+			.base = 100,
+			.length = 100,
+			.fields = {
+				{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "DR"} }	// D1 missing
 			}
-		}
-	};
+		};
+
+
 	ASSERT_TRUE(M_GeneralizedLineDescription(config, 123).empty());
 }
 
 TEST(MGame, GeneralizedHappyPath)
 {
-	ConfigData config = {
-		.features = { .gen_types = 1 },
-		.num_gen_linetypes = 1,
-		.gen_linetypes = {
-			{
-				.base = 100,
-				.length = 100,
-				.name = "SomeType",
-				.fields = {
-					{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "D1", "DR"} }
-				}
+	ConfigData config;
+	config.features = { .gen_types = 1 };
+	config.num_gen_linetypes = 1;
+	config.gen_linetypes[0] =
+		{
+			.base = 100,
+			.length = 100,
+			.name = "SomeType",
+			.fields = {
+				{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "D1", "DR"} }
 			}
-		}
-	};
+		};
+
 	// 0x7b = 0x01111011 => 3 => SR
 	ASSERT_EQ(M_GeneralizedLineDescription(config, 123), "SR GENTYPE: SomeType");
 }
 
 TEST(MGame, NotAGeneralizedType)
 {
-	ConfigData config = {
-		.features = { .gen_types = 1 },
-		.num_gen_linetypes = 1,
-		.gen_linetypes = {
-			{
-				.base = 100,
-				.length = 100,
-				.name = "SomeType",
-				.fields = {
-					{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "D1", "DR"} }
-				}
+	ConfigData config;
+	config.features = { .gen_types = 1 };
+	config.num_gen_linetypes = 1;
+	config.gen_linetypes[0] =
+		{
+			.base = 100,
+			.length = 100,
+			.name = "SomeType",
+			.fields = {
+				{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "D1", "DR"} }
 			}
-		}
-	};
+		};
+
 
 	ASSERT_TRUE(M_GeneralizedLineDescription(config, 23).empty());
 	ASSERT_TRUE(M_GeneralizedLineDescription(config, 201).empty());
