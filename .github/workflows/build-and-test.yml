@@ -20,8 +20,7 @@ jobs:
     - name: Install Dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install --fix-missing clang cmake libjpeg-dev libgl-dev libglu1-mesa-dev \
-            libpng-dev libxpm-dev libz-dev python3 libfltk1.3-dev libgtest-dev
+        sudo apt-get install --fix-missing build-essential cmake libopengl-dev libglx-dev libgl-dev libglu-dev libjpeg-dev libpng-dev libxpm-dev zlib1g-dev libpango1.0-dev libxft-dev
     - name: Generate project
       run: |
         export CC=$(which ${{ matrix.compiler.cc }})
@@ -29,7 +28,8 @@ jobs:
         mkdir build
         # This used to be parameterized OFF/ON, but now we need FLTK v1.4 which may be unavailable as system
         cmake -Bbuild -DUSE_SYSTEM_FLTK=OFF \
-                      -DUSE_SYSTEM_GOOGLE_TEST=OFF
+                      -DUSE_SYSTEM_GOOGLE_TEST=OFF \
+                      -DFLTK_GRAPHICS_CAIRO=ON
     - name: Build
       run: |
         make -C build -j$(nproc)
