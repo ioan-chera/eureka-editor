@@ -23,6 +23,9 @@ jobs:
         sudo apt-get install --fix-missing build-essential cmake libopengl-dev libglx-dev libgl-dev libglu-dev libjpeg-dev libpng-dev libxpm-dev zlib1g-dev libpango1.0-dev libxft-dev
     - name: Generate project
       run: |
+        # https://stackoverflow.com/a/72072732
+        export DISPLAY=:99
+        sudo Xvfb -ac :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
         export CC=$(which ${{ matrix.compiler.cc }})
         export CXX=$(which ${{ matrix.compiler.cxx }})
         mkdir build
