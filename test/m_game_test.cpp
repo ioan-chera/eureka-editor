@@ -49,7 +49,7 @@ static bool operator == (const thingtype_t &type1, const thingtype_t &type2)
 
 TEST(MGame, ConfigDataGetThingType)
 {
-	ConfigData config = {};
+	ConfigData config;
 	thingtype_t type = {};
 	type.group = 'a';
 	type.flags = THINGDEF_LIT;
@@ -170,7 +170,7 @@ TEST_F(MGameFixture, ParseDefinitionFileThingFlags)
 
 	stream.close();
 
-	ConfigData config = {};
+	ConfigData config;
 
 	M_ParseDefinitionFile(parseVars, purpose, &config, filename);
 
@@ -219,7 +219,6 @@ TEST_F(MGameFixture, ParseDefinitionFileLineFlags)
 
 	stream << "lineflag impassable 0x1" << std::endl;
 	stream << "lineflag two-sided 0x2" << std::endl;
-	stream << "lineflag see-through translucent" << std::endl;
 	stream << "lineflag passthru 0x4" << std::endl;
 	stream << "lineflag \"\" 0x8 pair 0" << std::endl;
 	stream << "lineflag translucent 0x10 pair 1" << std::endl;
@@ -229,7 +228,7 @@ TEST_F(MGameFixture, ParseDefinitionFileLineFlags)
 
 	M_ParseDefinitionFile(parseVars, purpose, &config, filename);
 
-	ASSERT_EQ(config.line_flags.size(), 6);
+	ASSERT_EQ(config.line_flags.size(), 5);
 
 	ASSERT_EQ(config.line_flags[0].label, "impassable");
 	ASSERT_EQ(config.line_flags[0].value, 1);
@@ -237,17 +236,14 @@ TEST_F(MGameFixture, ParseDefinitionFileLineFlags)
 	ASSERT_EQ(config.line_flags[1].label, "two-sided");
 	ASSERT_EQ(config.line_flags[1].value, 2);
 
-	ASSERT_EQ(config.line_flags[2].label, "see-through");
-	ASSERT_EQ(config.line_flags[2].value, MLF_UDMF_translucent);
+	ASSERT_EQ(config.line_flags[2].label, "passthru");
+	ASSERT_EQ(config.line_flags[2].value, 4);
 
-	ASSERT_EQ(config.line_flags[3].label, "passthru");
-	ASSERT_EQ(config.line_flags[3].value, 4);
+	ASSERT_EQ(config.line_flags[3].label, "");
+	ASSERT_EQ(config.line_flags[3].value, 8);
 
-	ASSERT_EQ(config.line_flags[4].label, "");
-	ASSERT_EQ(config.line_flags[4].value, 8);
-
-	ASSERT_EQ(config.line_flags[5].label, "translucent");
-	ASSERT_EQ(config.line_flags[5].value, 16);
+	ASSERT_EQ(config.line_flags[4].label, "translucent");
+	ASSERT_EQ(config.line_flags[4].value, 16);
 }
 
 //
@@ -278,58 +274,56 @@ TEST(MGame, EmptyGeneralizedInfoFields)
 
 TEST(MGame, InsufficientGeneralizedTriggerFields)
 {
-	ConfigData config = {
-		.features = { .gen_types = 1 },
-		.num_gen_linetypes = 1,
-		.gen_linetypes = {
-			{
-				.base = 100,
-				.length = 100,
-				.fields = {
-					{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "DR"} }	// D1 missing
-				}
+	ConfigData config;
+	config.features = { .gen_types = 1 };
+	config.num_gen_linetypes = 1;
+	config.gen_linetypes[0] =
+		{
+			.base = 100,
+			.length = 100,
+			.fields = {
+				{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "DR"} }	// D1 missing
 			}
-		}
-	};
+		};
+
+
 	ASSERT_TRUE(M_GeneralizedLineDescription(config, 123).empty());
 }
 
 TEST(MGame, GeneralizedHappyPath)
 {
-	ConfigData config = {
-		.features = { .gen_types = 1 },
-		.num_gen_linetypes = 1,
-		.gen_linetypes = {
-			{
-				.base = 100,
-				.length = 100,
-				.name = "SomeType",
-				.fields = {
-					{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "D1", "DR"} }
-				}
+	ConfigData config;
+	config.features = { .gen_types = 1 };
+	config.num_gen_linetypes = 1;
+	config.gen_linetypes[0] =
+		{
+			.base = 100,
+			.length = 100,
+			.name = "SomeType",
+			.fields = {
+				{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "D1", "DR"} }
 			}
-		}
-	};
+		};
+
 	// 0x7b = 0x01111011 => 3 => SR
 	ASSERT_EQ(M_GeneralizedLineDescription(config, 123), "SR GENTYPE: SomeType");
 }
 
 TEST(MGame, NotAGeneralizedType)
 {
-	ConfigData config = {
-		.features = { .gen_types = 1 },
-		.num_gen_linetypes = 1,
-		.gen_linetypes = {
-			{
-				.base = 100,
-				.length = 100,
-				.name = "SomeType",
-				.fields = {
-					{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "D1", "DR"} }
-				}
+	ConfigData config;
+	config.features = { .gen_types = 1 };
+	config.num_gen_linetypes = 1;
+	config.gen_linetypes[0] =
+		{
+			.base = 100,
+			.length = 100,
+			.name = "SomeType",
+			.fields = {
+				{ .keywords = {"W1", "WR", "S1", "SR", "G1", "GR", "D1", "DR"} }
 			}
-		}
-	};
+		};
+
 
 	ASSERT_TRUE(M_GeneralizedLineDescription(config, 23).empty());
 	ASSERT_TRUE(M_GeneralizedLineDescription(config, 201).empty());

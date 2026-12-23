@@ -201,7 +201,7 @@ void Instance::CMD_ManageProject()
 
 void Instance::CMD_NewProject()
 {
-	NewResources newres{};
+	NewResources newres;
 	ConfigData backupConfig = conf;
 	LoadingData backupLoading = loaded;
 	WadData backupWadData = wad;
@@ -1224,7 +1224,7 @@ void Instance::CMD_OpenMap()
 	if (new_resources)
 	{
 		// TODO: call a safe version of Main_LoadResources
-		NewResources newres = {};
+		NewResources newres;
 		try
 		{
 			newres = loadResources(newdoc.loading, wad->PathName(), this->wad);

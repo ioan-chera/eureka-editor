@@ -250,7 +250,7 @@ struct misc_info_t
 	};
 
 	int  sky_color = 0;
-	SString sky_flat;
+	SString sky_flat = {};
 
 	int  wall_colors[2] = {};
 	int floor_colors[2] = {};
@@ -486,7 +486,7 @@ struct KeyType
 //
 struct ConfigData
 {
-	misc_info_t miscInfo = {};
+	misc_info_t miscInfo{};
 	port_features_t features = {};
 
 	SString default_wall_tex = "GRAY1";
@@ -506,7 +506,7 @@ struct ConfigData
 	std::vector<lineflag_t> line_flags; // New: linedef UI flags
 	std::vector<gensector_t> gen_sectors; // generalized sector types
 	std::map<SString, ArgType> argument_types;
-	unsigned udmf_line_fields;
+	unsigned udmf_line_fields = 0;
 	std::vector<KeyType> key_types;
 
 	int num_gen_linetypes = 0;
