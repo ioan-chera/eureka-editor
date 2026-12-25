@@ -755,7 +755,7 @@ static void Main_OpenWindow(Instance &inst)
 	InitAboutDialog();
 
 	if (config::begin_maximized)
-		inst.main_win->Maximize();
+		inst.main_win->maximize();
 
 	log_viewer = new UI_LogViewer(*gInstance);
 

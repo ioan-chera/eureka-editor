@@ -125,7 +125,7 @@ UI_MainWindow::UI_MainWindow(Instance &inst) :
 	find_box = new UI_FindAndReplace(inst, w() - PANEL_WIDTH, BY, PANEL_WIDTH, BH);
 	find_box->hide();
 	add(find_box);
-	
+
 	mapItemBoxes[0] = thing_box;
 	mapItemBoxes[1] = line_box;
 	mapItemBoxes[2] = sec_box;
@@ -457,48 +457,6 @@ void UI_MainWindow::BrowsedItem(::BrowserMode kind, int number, const char *name
 	{
 		mInstance.Beep("no target for browsed item");
 	}
-}
-
-
-void UI_MainWindow::Maximize()
-{
-#if defined(WIN32)
-	HWND hWnd = fl_xid(this);
-
-	ShowWindow(hWnd, SW_MAXIMIZE);
-
-#elif defined(__APPLE__)
-	// FIXME : something like this... (AFAIK)
-	//
-	// Window handle = fl_xid(this);   // really an NSWindow *
-	//
-	// if (! [handle isZoomed])
-	//     [handle zoom:nil];
-
-#else  /* Linux + X11 */
-
-	Window xid = fl_xid(this);
-
-	Atom wm_state = XInternAtom(fl_display, "_NET_WM_STATE", False);
-	Atom vmax = XInternAtom(fl_display, "_NET_WM_STATE_MAXIMIZED_VERT", False);
-	Atom hmax = XInternAtom(fl_display, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
-
-	XEvent xev;
-	memset(&xev, 0, sizeof(xev));
-
-	xev.type = ClientMessage;
-	xev.xclient.window = xid;
-	xev.xclient.message_type = wm_state;
-	xev.xclient.format = 32;
-	xev.xclient.data.l[0] = 2;
-	xev.xclient.data.l[1] = hmax;
-	xev.xclient.data.l[2] = vmax;
-
-	XSendEvent(fl_display, DefaultRootWindow(fl_display), False,
-			   SubstructureNotifyMask, &xev);
-
-	Delay(3);
-#endif
 }
 
 
