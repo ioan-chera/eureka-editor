@@ -28,8 +28,7 @@ jobs:
         export CXX=$(which ${{ matrix.compiler.cxx }})
         mkdir build
         # This used to be parameterized OFF/ON, but now we need FLTK v1.4 which may be unavailable as system
-        cmake -Bbuild -DUSE_SYSTEM_FLTK=OFF \
-                      -DUSE_SYSTEM_GOOGLE_TEST=OFF
+        cmake -Bbuild -DUSE_SYSTEM_GOOGLE_TEST=OFF
     - name: Build
       run: |
         make -C build -j$(nproc)

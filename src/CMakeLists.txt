@@ -239,27 +239,18 @@ endif()
 # Fetch FLTK
 #
 
-option(USE_SYSTEM_FLTK "Use system FLTK instead of locally-fetched source")
-if(USE_SYSTEM_FLTK)
-    message(STATUS "Using system FLTK.")
-    find_package(FLTK REQUIRED)
-    message(VERBOSE "Found FLTK_INCLUDE_DIR ${FLTK_INCLUDE_DIR}")
-    message(VERBOSE "Found FLTK_LIBRARIES ${FLTK_LIBRARIES}")
-    message(VERBOSE "Found FLTK_FLUID_EXECUTABLE ${FLTK_FLUID_EXECUTABLE}")
-    set(LOCAL_FLTK_INSTALL_LIBS X11)    # Extra libraries needed with 1.3
-else()
-    message(STATUS "Using fetch-content FLTK for portability.")
-    include(FetchContent)
+message(STATUS "Using fetch-content for FLTK.")
+include(FetchContent)
 
-    # Snapshot from master. Latest release is too old by now.
-    FetchContent_Declare(
-        FLTK
-        GIT_REPOSITORY https://github.com/fltk/fltk.git
-        GIT_TAG 09056d97eefd77fba93c72defa85a6e9fd30f7a4
-        EXCLUDE_FROM_ALL
-    )
-    FetchContent_MakeAvailable(FLTK)
-endif()
+# Snapshot from master. Latest release is too old by now, as it contains existing crashes
+# when accessing menus in some OS (e.g. Mac).
+FetchContent_Declare(
+    FLTK
+    GIT_REPOSITORY https://github.com/fltk/fltk.git
+    GIT_TAG 09056d97eefd77fba93c72defa85a6e9fd30f7a4
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(FLTK)
 
 target_include_directories(
     eurekasrc

@@ -14,10 +14,6 @@ Use CMake. You can download and install CMake from their website, or use a
 third-party package manager such as Homebrew. Easiest to use is the graphical
 interface version of CMake (CMake GUI).
 
-Unlike on Linux, on Mac it's strongly advised to let CMake fetch FLTK from
-GitHub; do not set USE_SYSTEM_FLTK to ON. This is needed because of some late
-bug fixes on macOS FLTK.
-
 The generated Xcode project or Makefile will ultimately produce an "Eureka Doom
 Editor" graphical application. If you generated a Makefile, there's no "make
 install" stage. Simply open the produced app.
