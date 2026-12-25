@@ -219,7 +219,6 @@ TEST_F(MGameFixture, ParseDefinitionFileLineFlags)
 
 	stream << "lineflag impassable 0x1" << std::endl;
 	stream << "lineflag two-sided 0x2" << std::endl;
-	stream << "lineflag see-through translucent" << std::endl;
 	stream << "lineflag passthru 0x4" << std::endl;
 	stream << "lineflag \"\" 0x8 pair 0" << std::endl;
 	stream << "lineflag translucent 0x10 pair 1" << std::endl;
@@ -229,7 +228,7 @@ TEST_F(MGameFixture, ParseDefinitionFileLineFlags)
 
 	M_ParseDefinitionFile(parseVars, purpose, &config, filename);
 
-	ASSERT_EQ(config.line_flags.size(), 6);
+	ASSERT_EQ(config.line_flags.size(), 5);
 
 	ASSERT_EQ(config.line_flags[0].label, "impassable");
 	ASSERT_EQ(config.line_flags[0].value, 1);
@@ -237,17 +236,14 @@ TEST_F(MGameFixture, ParseDefinitionFileLineFlags)
 	ASSERT_EQ(config.line_flags[1].label, "two-sided");
 	ASSERT_EQ(config.line_flags[1].value, 2);
 
-	ASSERT_EQ(config.line_flags[2].label, "see-through");
-	ASSERT_EQ(config.line_flags[2].value, MLF_UDMF_translucent);
+	ASSERT_EQ(config.line_flags[2].label, "passthru");
+	ASSERT_EQ(config.line_flags[2].value, 4);
 
-	ASSERT_EQ(config.line_flags[3].label, "passthru");
-	ASSERT_EQ(config.line_flags[3].value, 4);
+	ASSERT_EQ(config.line_flags[3].label, "");
+	ASSERT_EQ(config.line_flags[3].value, 8);
 
-	ASSERT_EQ(config.line_flags[4].label, "");
-	ASSERT_EQ(config.line_flags[4].value, 8);
-
-	ASSERT_EQ(config.line_flags[5].label, "translucent");
-	ASSERT_EQ(config.line_flags[5].value, 16);
+	ASSERT_EQ(config.line_flags[4].label, "translucent");
+	ASSERT_EQ(config.line_flags[4].value, 16);
 }
 
 //

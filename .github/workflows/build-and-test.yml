@@ -20,18 +20,21 @@ jobs:
     - name: Install Dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install --fix-missing clang cmake libjpeg-dev libgl-dev libglu1-mesa-dev \
-            libpng-dev libxpm-dev libz-dev python3 libfltk1.3-dev libgtest-dev
+        sudo apt-get install --fix-missing build-essential cmake libopengl-dev libglx-dev libgl-dev libglu-dev libjpeg-dev libpng-dev libxpm-dev zlib1g-dev libpango1.0-dev libxft-dev
     - name: Generate project
       run: |
+        # https://stackoverflow.com/a/72072732
         export CC=$(which ${{ matrix.compiler.cc }})
         export CXX=$(which ${{ matrix.compiler.cxx }})
         mkdir build
         # This used to be parameterized OFF/ON, but now we need FLTK v1.4 which may be unavailable as system
-        cmake -Bbuild -DUSE_SYSTEM_GOOGLE_TEST=OFF
+        cmake -Bbuild -DUSE_SYSTEM_GOOGLE_TEST=OFF \
+                      -DFLTK_GRAPHICS_CAIRO=ON
     - name: Build
       run: |
         make -C build -j$(nproc)
     - name: Test
       run: |
+        export DISPLAY=:99
+        sudo Xvfb -ac :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
         ctest --test-dir build --output-on-failure --verbose
