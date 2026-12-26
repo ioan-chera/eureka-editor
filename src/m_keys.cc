@@ -501,9 +501,9 @@ static void ParseKeyBinding(const std::vector<SString> &tokens)
 
 #define MAX_TOKENS  (MAX_EXEC_PARAM + 8)
 
-static bool LoadBindingsFromPath(const SString &path, bool required)
+static bool LoadBindingsFromPath(const fs::path &path, bool required)
 {
-    fs::path filename = fs::path(reinterpret_cast<const char8_t *>(path.c_str())) / "bindings.cfg";
+    fs::path filename = path / "bindings.cfg";
 
 	std::ifstream fp(filename);
 	if(!fp.is_open())
@@ -586,18 +586,18 @@ void M_LoadBindings()
 {
 	global::all_bindings.clear();
 
-	LoadBindingsFromPath(global::install_dir.u8string(), true /* required */);
+	LoadBindingsFromPath(global::install_dir, true /* required */);
 
 	// keep a copy of the install_dir bindings
 	CopyInstallBindings();
 
-	if(!LoadBindingsFromPath(global::home_dir.u8string(), false) &&
+	if(!LoadBindingsFromPath(global::home_dir, false) &&
 			!global::old_linux_home_and_cache_dir.empty())
 	{
 		gLog.printf("%s/bindings.cfg not found. Loading bindings from old path %s/bindings.cfg\n",
 					reinterpret_cast<const char *>(global::home_dir.u8string().c_str()),
 					reinterpret_cast<const char *>(global::old_linux_home_and_cache_dir.u8string().c_str()));
-		LoadBindingsFromPath(global::old_linux_home_and_cache_dir.u8string(), false);
+		LoadBindingsFromPath(global::old_linux_home_and_cache_dir, false);
 	}
 
 	if(gInstance->main_win)
