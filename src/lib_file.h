@@ -59,6 +59,8 @@ bool FileLoad(const fs::path &filename, std::vector<uint8_t> &data);
 // miscellaneous
 fs::path GetExecutablePath(const char *argv0);
 
+bool IsSubpath(const fs::path &path, const fs::path &base);
+
 //------------------------------------------------------------------------
 
 enum scan_flags_e

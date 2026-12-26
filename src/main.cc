@@ -340,17 +340,20 @@ static void Determine_InstallPath(const char *argv0) noexcept(false)
 	// already set by cmd-line option?
 	if (global::install_dir.empty())
 	{
+		std::vector<fs::path> prefixes = {"/usr/local", "/usr", "/opt"};
+		const fs::path appPath = GetExecutablePath(argv0);
 #ifdef WIN32
-		global::install_dir = GetExecutablePath(argv0);
+		global::install_dir = appPath;
 
 #else
-		static const fs::path prefixes[] =
+#ifdef INSTALL_PREFIX
+		fs::path installPrefix(INSTALL_PREFIX);
+		if(IsSubpath(appPath, installPrefix / "bin"))
 		{
-			"/usr/local",
-			"/usr",
-			"/opt",
-		};
-
+			// Only consider it if Eureka is already installed
+			prefixes.insert(prefixes.begin(), installPrefix);
+		}
+#endif
 		for (const fs::path &prefix : prefixes)
 		{
 			global::install_dir = prefix / "share" / "eureka";

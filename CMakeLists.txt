@@ -157,6 +157,8 @@ endif()
 
 # Currently, installing via CMake is only supported on GNU/Linux and similar systems
 if(UNIX AND NOT APPLE)  # Linux
+    target_compile_definitions(eurekasrc PUBLIC "INSTALL_PREFIX=u8\"${CMAKE_INSTALL_PREFIX}\"")
+
     include(GNUInstallDirs)
     set(eureka_install_dir "${CMAKE_INSTALL_DATADIR}/eureka")
     install(TARGETS eureka

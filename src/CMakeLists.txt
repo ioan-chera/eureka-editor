@@ -316,11 +316,14 @@ target_include_directories(eurekasrc PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
 
 if(MSVC)
     target_compile_options(eurekasrc PUBLIC "/MP")
+    target_compile_options(eurekacore PUBLIC "/MP")
 endif()
 
 if ( CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU" )
-    target_compile_options(eurekasrc PUBLIC -Wall -Wextra
-                           -Wno-unused-parameter -Wno-missing-field-initializers -Wunused-variable)
+    foreach(X IN ITEMS eurekasrc eurekacore)
+        target_compile_options(${X} PUBLIC -Wall -Wextra
+                                -Wno-unused-parameter -Wno-missing-field-initializers -Wunused-variable)
+    endforeach()
 endif()
 if ( MSVC )
     # TODO: make remove /W3 if there and set /W4

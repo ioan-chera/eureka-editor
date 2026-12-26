@@ -426,6 +426,13 @@ fs::path GetExecutablePath(const char *argv0)
 	return fs::path(reinterpret_cast<const char8_t *>(path.c_str()));
 }
 
+// https://stackoverflow.com/a/74916567
+bool IsSubpath(const fs::path &path, const fs::path &base)
+{
+	const auto mismatchPair = std::mismatch(path.begin(), path.end(), base.begin(), base.end());
+	return mismatchPair.second == base.end();
+}
+
 //
 // Helper to escape path for writing. It adds quotes if needed, and any internal quotes are doubled
 // (like in MS-DOS)
