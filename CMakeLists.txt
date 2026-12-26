@@ -174,8 +174,12 @@ if(UNIX AND NOT APPLE)  # Linux
             DESTINATION "${eureka_install_dir}"
     )
     # The full-install sequence is here
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/misc/eureka.desktop.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/misc/eureka.desktop"
+    )
     install(CODE "execute_process(
-        COMMAND xdg-desktop-menu install --novendor ${CMAKE_CURRENT_SOURCE_DIR}/misc/eureka.desktop
+        COMMAND xdg-desktop-menu install --novendor ${CMAKE_CURRENT_BINARY_DIR}/misc/eureka.desktop
         COMMAND xdg-icon-resource install --novendor --size 32 ${CMAKE_CURRENT_SOURCE_DIR}/misc/eureka.xpm
     )")
 

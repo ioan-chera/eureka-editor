@@ -2,7 +2,7 @@
 Name=Eureka DOOM Editor
 GenericName=DOOM Editor
 Comment=Edit maps for the game DOOM
-Exec=eureka %f
+Exec="@CMAKE_INSTALL_PREFIX@/@CMAKE_INSTALL_BINDIR@/eureka" %f
 Icon=eureka
 Terminal=false
 Type=Application
